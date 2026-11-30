@@ -1,0 +1,6 @@
+{
+  "name": "Karar Matab — Tibb-e-Unani Herbal Healthcare Store",
+  "description": "Authentic Tibb-e-Unani herbal formulations, classical majoon, cold-pressed roghaniyat, triple-distilled arqiyat, and certified Hakeem consultations delivered across Pakistan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
