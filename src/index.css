@@ -72,3 +72,79 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Deep Herbal Dark Mode when toggled via Header Moon button */
+html.km-dark body {
+  background-color: #06180e;
+  color: #ecf5ee;
+}
+
+html.km-dark .bg-white {
+  background-color: #0d2618 !important;
+  color: #ecf5ee;
+}
+
+html.km-dark .bg-\[\#f3edd6\] {
+  background-color: #091d12 !important;
+}
+
+html.km-dark .bg-\[\#f8faf8\],
+html.km-dark .bg-\[\#f8f9f8\],
+html.km-dark .bg-\[\#f4f8f5\],
+html.km-dark .bg-\[\#f3f8f4\],
+html.km-dark .bg-\[\#eff6f0\],
+html.km-dark .bg-\[\#ecfef0\] {
+  background-color: #123120 !important;
+}
+
+/* Keep product cutout thumbnail boxes clean white inside cards for clear herbal packaging visibility */
+html.km-dark main button img {
+  background-color: #ffffff;
+  border-radius: 0.5rem;
+}
+
+html.km-dark .km-logo-badge {
+  background-color: #ffffff !important;
+}
+
+html.km-dark .text-\[\#101f16\],
+html.km-dark .text-\[\#1d2b22\] {
+  color: #ecf5ee !important;
+}
+
+/* Preserve dark text on golden yellow accent badges and buttons */
+html.km-dark .bg-\[\#f6c431\],
+html.km-dark .bg-\[\#f6c431\] *,
+html.km-dark .bg-\[\#ffdb66\],
+html.km-dark .bg-\[\#ffdb66\] * {
+  color: #101f16 !important;
+}
+
+html.km-dark .text-\[\#707971\],
+html.km-dark .text-\[\#404942\],
+html.km-dark .text-\[\#49574d\] {
+  color: #9ec0aa !important;
+}
+
+html.km-dark .border-\[\#e5ece7\],
+html.km-dark .border-\[\#e8e1c8\],
+html.km-dark .border-\[\#e6ece7\],
+html.km-dark .border-\[\#e1e9e2\],
+html.km-dark .border-\[\#cbd5ce\],
+html.km-dark .border-\[\#d4e1d8\],
+html.km-dark .border-\[\#dce6de\] {
+  border-color: #1e4b31 !important;
+}
+
+html.km-dark input,
+html.km-dark textarea,
+html.km-dark select {
+  background-color: #0b2215 !important;
+  color: #ecf5ee !important;
+  border-color: #255b3c !important;
+}
+
+html.km-dark input::placeholder,
+html.km-dark textarea::placeholder {
+  color: #8ab098 !important;
+}

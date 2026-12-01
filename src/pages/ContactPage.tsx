@@ -49,8 +49,8 @@ export const ContactPage: React.FC<ContactPageProps> = ({
   const phoneError = validatePhone(phone);
   const messageError = !message.trim()
     ? 'Please enter your message or question.'
-    : message.trim().length < 15
-      ? 'Please provide at least 15 characters so our team can help clearly.'
+    : message.trim().length < 3
+      ? 'Please enter at least 3 characters for your message.'
       : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -218,17 +218,34 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setValidatedInquiry(null);
-                    setMessage('');
-                    setTouched({});
-                  }}
-                  className="w-fit px-5 py-2.5 rounded-lg bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs font-bold"
-                >
-                  Send Another Inquiry
-                </button>
+                <div className="flex flex-wrap gap-3">
+                  <a
+                    href={`https://wa.me/9230062822?text=${encodeURIComponent(
+                      `Assalam-o-Alaikum Karar Matab,\nName: ${validatedInquiry.fullName}\nPhone: ${validatedInquiry.phone}\nTopic: ${validatedInquiry.topic}${
+                        validatedInquiry.orderRef
+                          ? `\nOrder ID: ${validatedInquiry.orderRef}`
+                          : ''
+                      }\nMessage: ${validatedInquiry.message}`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#149e49] hover:bg-[#11833c] text-white text-xs font-bold"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span>Also Send on WhatsApp</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setValidatedInquiry(null);
+                      setMessage('');
+                      setTouched({});
+                    }}
+                    className="w-fit px-5 py-2.5 rounded-lg bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs font-bold"
+                  >
+                    Send Another Inquiry
+                  </button>
+                </div>
               </div>
             ) : (
               <>

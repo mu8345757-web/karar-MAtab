@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
+  Images,
   KeyRound,
   LogOut,
   MapPin,
@@ -10,8 +11,10 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
+import { AdminProductGalleryManager } from '../components/AdminProductGalleryManager';
 import { FormInput } from '../components/FormInput';
 import { PageBanner } from '../components/PageBanner';
+import { ALL_PRODUCTS } from '../data/catalog';
 import {
   PAKISTAN_CITIES,
   updatePasswordWithSupabase,
@@ -24,6 +27,8 @@ import {
   CustomerAddress,
   CustomerProfile,
   OrderReceipt,
+  Product,
+  ProductImageRecord,
 } from '../types';
 
 interface AccountPageProps {
@@ -31,11 +36,23 @@ interface AccountPageProps {
   profile: CustomerProfile;
   addresses: CustomerAddress[];
   orders: OrderReceipt[];
+  products?: Product[];
   onUpdateProfile: (next: CustomerProfile) => void;
   onAddAddress: (addr: Omit<CustomerAddress, 'id'>) => void;
   onDeleteAddress: (id: string) => void;
   onSetDefaultAddress: (id: string) => void;
   onOpenOrderConfirmation: (orderId: string) => void;
+  onAdminClaimed?: () => Promise<void> | void;
+  onSaveProductGallery?: (
+    productId: string,
+    images: ProductImageRecord[]
+  ) => void;
+  onUpdateProduct?: (product: Product) => void;
+  onAddNewProduct?: (product: Product) => void;
+  onDeleteProduct?: (productId: string) => void;
+  onUpdateOrderStatus?: (orderId: string, status: OrderReceipt['status']) => void;
+  onRefreshSale?: () => Promise<void> | void;
+  onOpenAdmin?: () => void;
   onSignOut: () => void;
   onGoToLogin: () => void;
   onBackHome: () => void;
@@ -50,6 +67,11 @@ const TABS: Array<{ id: AccountTab; label: string; icon: React.ReactNode }> = [
     label: 'Password Settings',
     icon: <KeyRound className="w-4 h-4" />,
   },
+  {
+    id: 'admin',
+    label: 'Admin Panel',
+    icon: <Images className="w-4 h-4" />,
+  },
 ];
 
 export const AccountPage: React.FC<AccountPageProps> = ({
@@ -57,11 +79,20 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   profile,
   addresses,
   orders,
+  products = ALL_PRODUCTS,
   onUpdateProfile,
   onAddAddress,
   onDeleteAddress,
   onSetDefaultAddress,
   onOpenOrderConfirmation,
+  onAdminClaimed = () => {},
+  onSaveProductGallery = () => {},
+  onUpdateProduct,
+  onAddNewProduct,
+  onDeleteProduct,
+  onUpdateOrderStatus,
+  onRefreshSale,
+  onOpenAdmin,
   onSignOut,
   onGoToLogin,
   onBackHome,
@@ -256,7 +287,13 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => {
+                      if (tab.id === 'admin' && onOpenAdmin) {
+                        onOpenAdmin();
+                        return;
+                      }
+                      setActiveTab(tab.id);
+                    }}
                     className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
                       isActive
                         ? 'bg-[#0b4a26] text-white'
@@ -777,6 +814,24 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                   </div>
                 </form>
               </div>
+            ) : null}
+
+            {/* 5. ADMIN PRODUCT GALLERY MANAGER TAB */}
+            {activeTab === 'admin' ? (
+              <AdminProductGalleryManager
+                profile={profile}
+                products={products}
+                orders={orders}
+                onGoToLogin={onGoToLogin}
+                onAdminClaimed={onAdminClaimed}
+                onSaveProductGallery={onSaveProductGallery}
+                onUpdateProduct={onUpdateProduct}
+                onAddNewProduct={onAddNewProduct}
+                onDeleteProduct={onDeleteProduct}
+                onUpdateOrderStatus={onUpdateOrderStatus}
+                onRefreshSale={onRefreshSale}
+                onBackToWebsite={onBackHome}
+              />
             ) : null}
           </div>
         </div>

@@ -1,9 +1,11 @@
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { getSupabaseClient, isSupabaseConfigured } from '../lib/supabase';
 import {
   ContactInquiryPayload,
   CustomerAddress,
   CustomerProfile,
   OrderReceipt,
+  Product,
+  ProductImageRecord,
 } from '../types';
 
 export const API_ENDPOINTS = {
@@ -27,6 +29,9 @@ export const PAKISTAN_CITIES = [
   'Sialkot',
   'Quetta',
 ] as const;
+
+const MISSING_CONFIG_ERROR =
+  'Supabase is not connected yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your Secrets / environment variables and redeploy or restart.';
 
 export function validateEmail(email: string): string | null {
   const trimmed = email.trim();
@@ -127,16 +132,17 @@ export function prepareContactPayload(inquiry: ContactInquiryPayload) {
 export { isSupabaseConfigured };
 
 export async function signInWithSupabase(email: string, password: string) {
-  if (!supabase) {
+  const client = await getSupabaseClient();
+  if (!client) {
     return {
-      mode: 'local' as const,
+      mode: 'unconfigured' as const,
       userId: null,
       email: email.trim(),
-      error: null,
+      error: MISSING_CONFIG_ERROR,
     };
   }
 
-  const { data, error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await client.auth.signInWithPassword({
     email: email.trim(),
     password,
   });
@@ -164,16 +170,17 @@ export async function signUpWithSupabase(input: {
   phone: string;
   password: string;
 }) {
-  if (!supabase) {
+  const client = await getSupabaseClient();
+  if (!client) {
     return {
-      mode: 'local' as const,
+      mode: 'unconfigured' as const,
       userId: null,
       needsEmailConfirmation: false,
-      error: null,
+      error: MISSING_CONFIG_ERROR,
     };
   }
 
-  const { data, error } = await supabase.auth.signUp({
+  const { data, error } = await client.auth.signUp({
     email: input.email.trim(),
     password: input.password,
     options: {
@@ -196,7 +203,7 @@ export async function signUpWithSupabase(input: {
   const needsEmailConfirmation = Boolean(data.user && !data.session);
 
   if (data.user && data.session) {
-    await supabase.from('profiles').upsert({
+    await client.from('profiles').upsert({
       id: data.user.id,
       full_name: input.fullName.trim(),
       email: input.email.trim(),
@@ -213,11 +220,12 @@ export async function signUpWithSupabase(input: {
 }
 
 export async function sendPasswordResetWithSupabase(email: string) {
-  if (!supabase) {
-    return { mode: 'local' as const, error: null };
+  const client = await getSupabaseClient();
+  if (!client) {
+    return { mode: 'unconfigured' as const, error: MISSING_CONFIG_ERROR };
   }
 
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+  const { error } = await client.auth.resetPasswordForEmail(email.trim());
   return {
     mode: 'supabase' as const,
     error: error ? error.message : null,
@@ -229,12 +237,13 @@ export async function updatePasswordWithSupabase(
   currentPassword: string,
   newPassword: string
 ) {
-  if (!supabase) {
-    return { mode: 'local' as const, error: null };
+  const client = await getSupabaseClient();
+  if (!client) {
+    return { mode: 'unconfigured' as const, error: MISSING_CONFIG_ERROR };
   }
 
   if (email.trim()) {
-    const { error: reauthError } = await supabase.auth.signInWithPassword({
+    const { error: reauthError } = await client.auth.signInWithPassword({
       email: email.trim(),
       password: currentPassword,
     });
@@ -246,7 +255,7 @@ export async function updatePasswordWithSupabase(
     }
   }
 
-  const { error } = await supabase.auth.updateUser({
+  const { error } = await client.auth.updateUser({
     password: newPassword,
   });
 
@@ -257,8 +266,9 @@ export async function updatePasswordWithSupabase(
 }
 
 export async function signOutWithSupabase() {
-  if (!supabase) return;
-  await supabase.auth.signOut();
+  const client = await getSupabaseClient();
+  if (!client) return;
+  await client.auth.signOut();
 }
 
 export async function fetchCustomerAccountData(userId: string): Promise<{
@@ -266,23 +276,24 @@ export async function fetchCustomerAccountData(userId: string): Promise<{
   addresses: CustomerAddress[];
   orders: OrderReceipt[];
 }> {
-  if (!supabase) {
+  const client = await getSupabaseClient();
+  if (!client) {
     return { profile: null, addresses: [], orders: [] };
   }
 
   const [profileRes, addrRes, ordersRes] = await Promise.all([
-    supabase
+    client
       .from('profiles')
-      .select('full_name, email, phone, city, preferred_mizaj')
+      .select('full_name, email, phone, city, preferred_mizaj, role')
       .eq('id', userId)
       .maybeSingle(),
-    supabase
+    client
       .from('addresses')
       .select('id, label, recipient_name, phone, city, street_address, is_default')
       .eq('user_id', userId)
       .order('is_default', { ascending: false })
       .order('created_at', { ascending: false }),
-    supabase
+    client
       .from('orders')
       .select(
         'order_code, customer_name, phone, city, address, payment_method, subtotal, delivery_fee, discount, total, status, created_at, order_items(product_id, title, pack_size, unit_price, quantity)'
@@ -300,6 +311,8 @@ export async function fetchCustomerAccountData(userId: string): Promise<{
         preferredMizaj:
           profileRes.data.preferred_mizaj ?? 'Balanced (Motadil)',
         isSignedIn: true,
+        role:
+          profileRes.data.role === 'admin' ? 'admin' : 'customer',
       }
     : null;
 
@@ -348,9 +361,10 @@ export async function saveCustomerProfileToSupabase(
   userId: string,
   profile: CustomerProfile
 ) {
-  if (!supabase) return { error: null };
+  const client = await getSupabaseClient();
+  if (!client) return { error: MISSING_CONFIG_ERROR };
 
-  const { error } = await supabase.from('profiles').upsert({
+  const { error } = await client.from('profiles').upsert({
     id: userId,
     full_name: profile.fullName.trim(),
     email: profile.email.trim(),
@@ -366,16 +380,17 @@ export async function addAddressToSupabase(
   userId: string,
   addr: Omit<CustomerAddress, 'id'>
 ): Promise<{ data: CustomerAddress | null; error: string | null }> {
-  if (!supabase) return { data: null, error: null };
+  const client = await getSupabaseClient();
+  if (!client) return { data: null, error: MISSING_CONFIG_ERROR };
 
   if (addr.isDefault) {
-    await supabase
+    await client
       .from('addresses')
       .update({ is_default: false })
       .eq('user_id', userId);
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await client
     .from('addresses')
     .insert({
       user_id: userId,
@@ -408,8 +423,9 @@ export async function addAddressToSupabase(
 }
 
 export async function deleteAddressFromSupabase(userId: string, id: string) {
-  if (!supabase) return { error: null };
-  const { error } = await supabase
+  const client = await getSupabaseClient();
+  if (!client) return { error: MISSING_CONFIG_ERROR };
+  const { error } = await client
     .from('addresses')
     .delete()
     .eq('id', id)
@@ -418,12 +434,13 @@ export async function deleteAddressFromSupabase(userId: string, id: string) {
 }
 
 export async function setDefaultAddressInSupabase(userId: string, id: string) {
-  if (!supabase) return { error: null };
-  await supabase
+  const client = await getSupabaseClient();
+  if (!client) return { error: MISSING_CONFIG_ERROR };
+  await client
     .from('addresses')
     .update({ is_default: false })
     .eq('user_id', userId);
-  const { error } = await supabase
+  const { error } = await client
     .from('addresses')
     .update({ is_default: true })
     .eq('id', id)
@@ -432,11 +449,51 @@ export async function setDefaultAddressInSupabase(userId: string, id: string) {
 }
 
 export async function submitOrderToSupabase(order: OrderReceipt) {
-  if (!supabase) {
-    return { mode: 'local' as const, error: null };
+  const client = await getSupabaseClient();
+  if (!client) {
+    return { mode: 'guest' as const, error: null };
   }
 
-  const { error } = await supabase.rpc('submit_karar_order', {
+  const { data: sessionData } = await client.auth.getSession();
+  if (!sessionData.session?.user) {
+    try {
+      const { data: insertedOrder } = await client
+        .from('orders')
+        .insert({
+          order_code: order.orderId,
+          customer_name: order.customerName,
+          phone: order.phone,
+          city: order.city,
+          address: order.address,
+          payment_method: order.paymentMethod,
+          subtotal: order.subtotal,
+          delivery_fee: order.deliveryFee,
+          discount: order.discount,
+          total: order.total,
+          status: order.status ?? 'Awaiting Confirmation',
+        })
+        .select('id')
+        .maybeSingle();
+
+      if (insertedOrder?.id && order.items.length > 0) {
+        await client.from('order_items').insert(
+          order.items.map((item) => ({
+            order_id: insertedOrder.id,
+            product_id: item.id,
+            title: item.title,
+            pack_size: item.packSize ?? null,
+            unit_price: item.price,
+            quantity: item.quantity,
+          }))
+        );
+      }
+    } catch {
+      // Guest order continues locally even if RLS restricts anon table writes
+    }
+    return { mode: 'guest' as const, error: null };
+  }
+
+  const { error } = await client.rpc('submit_karar_order', {
     p_order_code: order.orderId,
     p_customer_name: order.customerName,
     p_phone: order.phone,
@@ -462,28 +519,146 @@ export async function submitOrderToSupabase(order: OrderReceipt) {
   };
 }
 
+const LOCAL_CONSULTATIONS_STORAGE_KEY = 'karar_matab_consultations_v1';
+const LOCAL_INQUIRIES_STORAGE_KEY = 'karar_matab_contact_inquiries_v1';
+const LOCAL_SUBSCRIBERS_STORAGE_KEY = 'karar_matab_subscribers_v1';
+
+export interface ConsultationBookingRecord {
+  bookingRef: string;
+  patientName: string;
+  phone: string;
+  concern: string;
+  preferredTime: string;
+  notes?: string;
+  createdAt: string;
+}
+
+function readLocalConsultations(): ConsultationBookingRecord[] {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_CONSULTATIONS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as ConsultationBookingRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalConsultation(record: ConsultationBookingRecord) {
+  try {
+    const existing = readLocalConsultations().filter(
+      (item) => item.bookingRef !== record.bookingRef
+    );
+    window.localStorage.setItem(
+      LOCAL_CONSULTATIONS_STORAGE_KEY,
+      JSON.stringify([record, ...existing].slice(0, 100))
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function readLocalInquiries(): ContactInquiryPayload[] {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_INQUIRIES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as ContactInquiryPayload[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalInquiry(record: ContactInquiryPayload) {
+  try {
+    const existing = readLocalInquiries();
+    window.localStorage.setItem(
+      LOCAL_INQUIRIES_STORAGE_KEY,
+      JSON.stringify([record, ...existing].slice(0, 100))
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 export async function submitContactInquiryToSupabase(
   inquiry: ContactInquiryPayload,
   userId?: string | null
 ) {
-  if (!supabase) {
+  saveLocalInquiry(inquiry);
+
+  const client = await getSupabaseClient();
+  if (!client) {
     return { mode: 'local' as const, error: null };
   }
 
-  const { error } = await supabase.from('contact_inquiries').insert({
-    user_id: userId ?? null,
-    full_name: inquiry.fullName,
-    email: inquiry.email,
-    phone: inquiry.phone,
-    topic: inquiry.topic,
-    order_ref: inquiry.orderRef ?? null,
-    message: inquiry.message,
-  });
+  try {
+    const { error } = await client.from('contact_inquiries').insert({
+      user_id: userId ?? null,
+      full_name: inquiry.fullName,
+      email: inquiry.email,
+      phone: inquiry.phone,
+      topic: inquiry.topic,
+      order_ref: inquiry.orderRef ?? null,
+      message: inquiry.message,
+    });
 
-  return {
-    mode: 'supabase' as const,
-    error: error ? error.message : null,
-  };
+    if (error) {
+      const msg = error.message.toLowerCase();
+      if (
+        msg.includes('schema cache') ||
+        msg.includes('does not exist') ||
+        msg.includes('row-level security')
+      ) {
+        return { mode: 'local' as const, error: null };
+      }
+      return { mode: 'supabase' as const, error: error.message };
+    }
+
+    return { mode: 'supabase' as const, error: null };
+  } catch {
+    return { mode: 'local' as const, error: null };
+  }
+}
+
+export async function fetchContactInquiriesForAdmin(): Promise<
+  ContactInquiryPayload[]
+> {
+  const local = readLocalInquiries();
+  const client = await getSupabaseClient();
+  if (!client) return local;
+
+  try {
+    const { data, error } = await client
+      .from('contact_inquiries')
+      .select('full_name, email, phone, topic, order_ref, message, created_at')
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    if (error || !data) return local;
+
+    const remote: ContactInquiryPayload[] = data.map((row) => ({
+      fullName: String(row.full_name ?? ''),
+      email: String(row.email ?? ''),
+      phone: String(row.phone ?? ''),
+      topic: String(row.topic ?? ''),
+      orderRef: row.order_ref ? String(row.order_ref) : undefined,
+      message: String(row.message ?? ''),
+      preparedAt: row.created_at
+        ? new Date(String(row.created_at)).toLocaleString()
+        : '',
+    }));
+
+    const seen = new Set(
+      remote.map((r) => `${r.phone}|${r.message}`)
+    );
+    return [
+      ...remote,
+      ...local.filter((l) => !seen.has(`${l.phone}|${l.message}`)),
+    ];
+  } catch {
+    return local;
+  }
 }
 
 export async function submitConsultationToSupabase(
@@ -497,39 +672,555 @@ export async function submitConsultationToSupabase(
   },
   userId?: string | null
 ) {
-  if (!supabase) {
+  const record: ConsultationBookingRecord = {
+    bookingRef: booking.bookingRef,
+    patientName: booking.patientName.trim(),
+    phone: booking.phone.trim(),
+    concern: booking.concern,
+    preferredTime: booking.preferredTime,
+    notes: booking.notes?.trim() || undefined,
+    createdAt: new Date().toLocaleString(),
+  };
+
+  saveLocalConsultation(record);
+
+  const client = await getSupabaseClient();
+  if (!client) {
     return { mode: 'local' as const, error: null };
   }
 
-  const { error } = await supabase.from('consultations').insert({
-    booking_ref: booking.bookingRef,
-    user_id: userId ?? null,
-    patient_name: booking.patientName.trim(),
-    phone: booking.phone.trim(),
-    concern: booking.concern,
-    preferred_time: booking.preferredTime,
-    notes: booking.notes?.trim() || null,
-  });
+  try {
+    const { error } = await client.from('consultations').insert({
+      booking_ref: record.bookingRef,
+      user_id: userId ?? null,
+      patient_name: record.patientName,
+      phone: record.phone,
+      concern: record.concern,
+      preferred_time: record.preferredTime,
+      notes: record.notes ?? null,
+    });
 
-  return {
-    mode: 'supabase' as const,
-    error: error ? error.message : null,
-  };
+    if (error) {
+      const msg = error.message.toLowerCase();
+      if (
+        msg.includes('schema cache') ||
+        msg.includes('does not exist') ||
+        msg.includes('row-level security')
+      ) {
+        return { mode: 'local' as const, error: null };
+      }
+      return { mode: 'supabase' as const, error: error.message };
+    }
+
+    return { mode: 'supabase' as const, error: null };
+  } catch {
+    return { mode: 'local' as const, error: null };
+  }
+}
+
+export async function fetchConsultationsForAdmin(): Promise<
+  ConsultationBookingRecord[]
+> {
+  const local = readLocalConsultations();
+  const client = await getSupabaseClient();
+  if (!client) return local;
+
+  try {
+    const { data, error } = await client
+      .from('consultations')
+      .select(
+        'booking_ref, patient_name, phone, concern, preferred_time, notes, created_at'
+      )
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    if (error || !data) return local;
+
+    const remote: ConsultationBookingRecord[] = data.map((row) => ({
+      bookingRef: String(row.booking_ref ?? ''),
+      patientName: String(row.patient_name ?? ''),
+      phone: String(row.phone ?? ''),
+      concern: String(row.concern ?? ''),
+      preferredTime: String(row.preferred_time ?? ''),
+      notes: row.notes ? String(row.notes) : undefined,
+      createdAt: row.created_at
+        ? new Date(String(row.created_at)).toLocaleString()
+        : '',
+    }));
+
+    const seen = new Set(remote.map((r) => r.bookingRef));
+    return [...remote, ...local.filter((l) => !seen.has(l.bookingRef))];
+  } catch {
+    return local;
+  }
 }
 
 export async function subscribeNewsletterInSupabase(email: string) {
-  if (!supabase) {
+  const cleanEmail = email.trim().toLowerCase();
+  try {
+    const raw = window.localStorage.getItem(LOCAL_SUBSCRIBERS_STORAGE_KEY);
+    const prev: string[] = raw ? JSON.parse(raw) : [];
+    if (cleanEmail && !prev.includes(cleanEmail)) {
+      window.localStorage.setItem(
+        LOCAL_SUBSCRIBERS_STORAGE_KEY,
+        JSON.stringify([cleanEmail, ...prev].slice(0, 200))
+      );
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  const client = await getSupabaseClient();
+  if (!client) {
     return { mode: 'local' as const, error: null };
   }
 
-  const { error } = await supabase
+  const { error } = await client
     .from('newsletter_subscribers')
-    .insert({ email: email.trim().toLowerCase() });
+    .insert({ email: cleanEmail });
 
-  // Ignore duplicate-email error (23505) gracefully
-  if (error && !error.message.toLowerCase().includes('duplicate')) {
+  if (error) {
+    const msg = error.message.toLowerCase();
+    if (
+      msg.includes('duplicate') ||
+      msg.includes('schema cache') ||
+      msg.includes('does not exist') ||
+      msg.includes('row-level security')
+    ) {
+      return { mode: 'local' as const, error: null };
+    }
     return { mode: 'supabase' as const, error: error.message };
   }
 
   return { mode: 'supabase' as const, error: null };
+}
+
+// ============================================================================
+// Product Image Galleries & Supabase Storage Helpers
+// ============================================================================
+
+export const PRODUCT_IMAGES_BUCKET = 'product-images';
+
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+]);
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+export function isSafeImageUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  const lower = trimmed.toLowerCase();
+  if (lower.startsWith('javascript:') || lower.startsWith('data:')) {
+    return false;
+  }
+  return (
+    lower.startsWith('https://') ||
+    lower.startsWith('http://') ||
+    trimmed.startsWith('/')
+  );
+}
+
+export async function fetchProductGalleriesFromSupabase(): Promise<
+  Record<string, { mainUrl: string; images: ProductImageRecord[] }>
+> {
+  const client = await getSupabaseClient();
+  if (!client) return {};
+
+  const [productsRes, imagesRes] = await Promise.all([
+    client.from('products').select('id, image_url, images'),
+    client
+      .from('product_images')
+      .select('id, product_id, image_url, storage_path, alt_text, is_main, sort_order')
+      .order('sort_order', { ascending: true }),
+  ]);
+
+  const grouped: Record<
+    string,
+    { mainUrl: string; images: ProductImageRecord[] }
+  > = {};
+
+  for (const row of imagesRes.data ?? []) {
+    const productId = String(row.product_id ?? '');
+    const imageUrl = String(row.image_url ?? '');
+    if (!productId || !isSafeImageUrl(imageUrl)) continue;
+
+    if (!grouped[productId]) {
+      grouped[productId] = { mainUrl: '', images: [] };
+    }
+    const rec: ProductImageRecord = {
+      id: row.id ? String(row.id) : undefined,
+      imageUrl,
+      storagePath: row.storage_path ? String(row.storage_path) : null,
+      altText: String(row.alt_text ?? ''),
+      isMain: Boolean(row.is_main),
+      sortOrder: Number(row.sort_order ?? grouped[productId].images.length),
+    };
+    grouped[productId].images.push(rec);
+    if (rec.isMain) {
+      grouped[productId].mainUrl = rec.imageUrl;
+    }
+  }
+
+  for (const row of productsRes.data ?? []) {
+    const productId = String(row.id ?? '');
+    if (!productId) continue;
+
+    const dbMainUrl =
+      typeof row.image_url === 'string' && isSafeImageUrl(row.image_url)
+        ? row.image_url
+        : '';
+    const dbArray = Array.isArray(row.images)
+      ? row.images.filter(
+          (u): u is string => typeof u === 'string' && isSafeImageUrl(u)
+        )
+      : [];
+
+    if (!grouped[productId] && (dbMainUrl || dbArray.length > 0)) {
+      const merged = Array.from(
+        new Set([dbMainUrl, ...dbArray].filter(Boolean))
+      ).slice(0, 4);
+      grouped[productId] = {
+        mainUrl: merged[0] ?? dbMainUrl,
+        images: merged.map((url, idx) => ({
+          imageUrl: url,
+          storagePath: null,
+          altText: '',
+          isMain: idx === 0,
+          sortOrder: idx,
+        })),
+      };
+    } else if (grouped[productId] && !grouped[productId].mainUrl) {
+      grouped[productId].mainUrl =
+        dbMainUrl || grouped[productId].images[0]?.imageUrl || '';
+    }
+  }
+
+  return grouped;
+}
+
+export async function checkStoreAdminExists(): Promise<boolean> {
+  const client = await getSupabaseClient();
+  if (!client) return false;
+  const { data, error } = await client.rpc('has_store_admin');
+  if (error) return true;
+  return Boolean(data);
+}
+
+export async function claimStoreAdminWithSupabase(): Promise<{
+  claimed: boolean;
+  error: string | null;
+}> {
+  const client = await getSupabaseClient();
+  if (!client) {
+    return { claimed: false, error: MISSING_CONFIG_ERROR };
+  }
+
+  const { data, error } = await client.rpc('claim_store_admin');
+  if (error) {
+    return { claimed: false, error: error.message };
+  }
+  return { claimed: Boolean(data), error: null };
+}
+
+export async function uploadProductImageToStorage(
+  productId: string,
+  file: File
+): Promise<{
+  publicUrl: string | null;
+  storagePath: string | null;
+  error: string | null;
+}> {
+  const client = await getSupabaseClient();
+  if (!client) {
+    return { publicUrl: null, storagePath: null, error: MISSING_CONFIG_ERROR };
+  }
+
+  if (!ALLOWED_IMAGE_MIME_TYPES.has(file.type)) {
+    return {
+      publicUrl: null,
+      storagePath: null,
+      error: 'Only PNG, JPG, WEBP, or GIF images are supported.',
+    };
+  }
+
+  if (file.size > MAX_IMAGE_BYTES) {
+    return {
+      publicUrl: null,
+      storagePath: null,
+      error: 'Image size must be 5 MB or less.',
+    };
+  }
+
+  const safeProductId = productId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const extMatch = file.name.toLowerCase().match(/\.(png|jpe?g|webp|gif)$/);
+  const ext = extMatch ? extMatch[1] : 'jpg';
+  const baseSlug = file.name
+    .replace(/\.[^.]+$/, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .slice(0, 32) || 'product-photo';
+  const storagePath = `products/${safeProductId}/${Date.now()}-${baseSlug}.${ext}`;
+
+  const { error: uploadError } = await client.storage
+    .from(PRODUCT_IMAGES_BUCKET)
+    .upload(storagePath, file, {
+      cacheControl: '3600',
+      contentType: file.type,
+      upsert: false,
+    });
+
+  if (uploadError) {
+    return {
+      publicUrl: null,
+      storagePath: null,
+      error: uploadError.message,
+    };
+  }
+
+  const { data: pubData } = client.storage
+    .from(PRODUCT_IMAGES_BUCKET)
+    .getPublicUrl(storagePath);
+
+  return {
+    publicUrl: pubData.publicUrl,
+    storagePath,
+    error: null,
+  };
+}
+
+export async function deleteProductImageFromStorage(storagePath: string) {
+  if (!storagePath || !storagePath.startsWith('products/')) {
+    return { error: null };
+  }
+  const client = await getSupabaseClient();
+  if (!client) return { error: MISSING_CONFIG_ERROR };
+
+  const { error } = await client.storage
+    .from(PRODUCT_IMAGES_BUCKET)
+    .remove([storagePath]);
+
+  return { error: error ? error.message : null };
+}
+
+export async function saveProductGalleryToSupabase(
+  productId: string,
+  images: ProductImageRecord[]
+): Promise<{ error: string | null }> {
+  const client = await getSupabaseClient();
+  if (!client) return { error: MISSING_CONFIG_ERROR };
+
+  const clean = images
+    .slice(0, 4)
+    .filter((img) => isSafeImageUrl(img.imageUrl))
+    .map((img, idx) => ({
+      imageUrl: img.imageUrl.trim(),
+      storagePath: img.storagePath ?? null,
+      altText: img.altText.trim(),
+      isMain: Boolean(img.isMain),
+      sortOrder: idx,
+    }));
+
+  if (clean.length > 0 && !clean.some((img) => img.isMain)) {
+    clean[0].isMain = true;
+  }
+
+  const { error } = await client.rpc('save_product_gallery', {
+    p_product_id: productId,
+    p_images: clean,
+  });
+
+  return { error: error ? error.message : null };
+}
+
+export async function saveProductToSupabase(
+  product: Product
+): Promise<{ error: string | null }> {
+  const client = await getSupabaseClient();
+  if (!client) return { error: MISSING_CONFIG_ERROR };
+
+  const imagesList = Array.from(
+    new Set([product.image, ...(product.gallery ?? [])].filter(Boolean))
+  ).slice(0, 4);
+
+  const { error } = await client.from('products').upsert({
+    id: product.id,
+    title: product.title.trim(),
+    subtitle: product.subtitle?.trim() || '',
+    category: product.category,
+    price: Math.max(0, Math.round(product.price)),
+    original_price: product.originalPrice ? Math.round(product.originalPrice) : null,
+    pack_size: product.packSize || '',
+    mizaj: product.mizaj || '',
+    image_url: product.image,
+    images: imagesList,
+    stock_status: product.stockStatus || 'in-stock',
+    stock_count: product.stockCount ?? 25,
+  });
+
+  return { error: error ? error.message : null };
+}
+
+export async function deleteProductFromSupabase(
+  productId: string
+): Promise<{ error: string | null }> {
+  const client = await getSupabaseClient();
+  if (!client) return { error: MISSING_CONFIG_ERROR };
+
+  const { error } = await client.from('products').delete().eq('id', productId);
+  return { error: error ? error.message : null };
+}
+
+export async function fetchAllOrdersForAdminFromSupabase(): Promise<{
+  data: OrderReceipt[];
+  error: string | null;
+}> {
+  const client = await getSupabaseClient();
+  if (!client) return { data: [], error: MISSING_CONFIG_ERROR };
+
+  const { data, error } = await client
+    .from('orders')
+    .select(
+      'order_code, customer_name, phone, city, address, payment_method, subtotal, delivery_fee, discount, total, status, created_at, order_items(product_id, title, pack_size, unit_price, quantity)'
+    )
+    .order('created_at', { ascending: false })
+    .limit(100);
+
+  if (error || !data) {
+    return { data: [], error: error ? error.message : null };
+  }
+
+  const mapped: OrderReceipt[] = data.map((row) => {
+    const rawItems = Array.isArray(row.order_items) ? row.order_items : [];
+    return {
+      orderId: String(row.order_code ?? ''),
+      customerName: String(row.customer_name ?? ''),
+      phone: String(row.phone ?? ''),
+      city: String(row.city ?? ''),
+      address: String(row.address ?? ''),
+      paymentMethod: String(row.payment_method ?? 'Cash on Delivery (COD)'),
+      subtotal: Number(row.subtotal ?? 0),
+      deliveryFee: Number(row.delivery_fee ?? 0),
+      discount: Number(row.discount ?? 0),
+      total: Number(row.total ?? 0),
+      status:
+        (row.status as OrderReceipt['status']) ?? 'Awaiting Confirmation',
+      createdAt: row.created_at
+        ? new Date(String(row.created_at)).toLocaleString()
+        : '',
+      items: rawItems.map((it: Record<string, unknown>) => ({
+        id: String(it.product_id ?? 'item'),
+        title: String(it.title ?? 'Herbal Formulation'),
+        packSize: it.pack_size ? String(it.pack_size) : undefined,
+        price: Number(it.unit_price ?? 0),
+        quantity: Number(it.quantity ?? 1),
+      })),
+    };
+  });
+
+  return { data: mapped.filter((o) => Boolean(o.orderId)), error: null };
+}
+
+export async function fetchOrderByCodeFromSupabase(
+  orderCode: string
+): Promise<OrderReceipt | null> {
+  const cleanCode = orderCode.trim().replace(/^#/, '').toUpperCase();
+  if (!cleanCode) return null;
+
+  const client = await getSupabaseClient();
+  if (!client) return null;
+
+  try {
+    const { data, error } = await client
+      .from('orders')
+      .select(
+        'order_code, customer_name, phone, city, address, payment_method, subtotal, delivery_fee, discount, total, status, created_at, order_items(product_id, title, pack_size, unit_price, quantity)'
+      )
+      .ilike('order_code', cleanCode)
+      .maybeSingle();
+
+    if (error || !data) return null;
+
+    const rawItems = Array.isArray(data.order_items) ? data.order_items : [];
+    return {
+      orderId: String(data.order_code ?? cleanCode),
+      customerName: String(data.customer_name ?? ''),
+      phone: String(data.phone ?? ''),
+      city: String(data.city ?? ''),
+      address: String(data.address ?? ''),
+      paymentMethod: String(data.payment_method ?? 'Cash on Delivery (COD)'),
+      subtotal: Number(data.subtotal ?? 0),
+      deliveryFee: Number(data.delivery_fee ?? 0),
+      discount: Number(data.discount ?? 0),
+      total: Number(data.total ?? 0),
+      status:
+        (data.status as OrderReceipt['status']) ?? 'Awaiting Confirmation',
+      createdAt: data.created_at
+        ? new Date(String(data.created_at)).toLocaleString()
+        : '',
+      items: rawItems.map((it: Record<string, unknown>) => ({
+        id: String(it.product_id ?? 'item'),
+        title: String(it.title ?? 'Herbal Formulation'),
+        packSize: it.pack_size ? String(it.pack_size) : undefined,
+        price: Number(it.unit_price ?? 0),
+        quantity: Number(it.quantity ?? 1),
+      })),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function updateOrderStatusInSupabase(
+  orderCode: string,
+  status: string
+): Promise<{ error: string | null }> {
+  const client = await getSupabaseClient();
+  if (!client) return { error: MISSING_CONFIG_ERROR };
+
+  const { error } = await client
+    .from('orders')
+    .update({ status })
+    .eq('order_code', orderCode);
+
+  return { error: error ? error.message : null };
+}
+
+export async function fetchSubscribersFromSupabase(): Promise<{
+  data: string[];
+  error: string | null;
+}> {
+  let localEmails: string[] = [];
+  try {
+    const raw = window.localStorage.getItem(LOCAL_SUBSCRIBERS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(parsed)) {
+      localEmails = parsed.map((e) => String(e)).filter(Boolean);
+    }
+  } catch {
+    localEmails = [];
+  }
+
+  const client = await getSupabaseClient();
+  if (!client) return { data: localEmails, error: null };
+
+  const { data, error } = await client
+    .from('newsletter_subscribers')
+    .select('email')
+    .order('created_at', { ascending: false });
+
+  if (error) return { data: localEmails, error: null };
+  const merged = Array.from(
+    new Set([
+      ...(data ?? []).map((row) => String(row.email)).filter(Boolean),
+      ...localEmails,
+    ])
+  );
+  return {
+    data: merged,
+    error: null,
+  };
 }

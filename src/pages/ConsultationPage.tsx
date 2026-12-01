@@ -123,10 +123,26 @@ export const ConsultationPage: React.FC<ConsultationPageProps> = ({
                   </p>
                 </div>
               </div>
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
+                <a
+                  href={`https://wa.me/9230062822?text=${encodeURIComponent(
+                    `Assalam-o-Alaikum Karar Matab, my Tabib consultation booking reference is ${bookedRef}.\nName: ${name}\nPhone: ${phone}\nConcern: ${concern}\nPreferred Time: ${preferredTime}${
+                      notes.trim() ? `\nNotes: ${notes.trim()}` : ''
+                    }`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md bg-[#149e49] hover:bg-[#11833c] text-white text-xs font-bold transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>Send on WhatsApp</span>
+                </a>
                 <button
                   type="button"
-                  onClick={() => setBookedRef(null)}
+                  onClick={() => {
+                    setBookedRef(null);
+                    setNotes('');
+                  }}
                   className="px-4 py-2.5 rounded-md border border-[#0b4a26] text-[#0b4a26] text-xs font-bold"
                 >
                   Book Another Session

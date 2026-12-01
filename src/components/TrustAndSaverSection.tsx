@@ -1,15 +1,27 @@
 import React from 'react';
 import { BookOpen, Clock, Headphones, Truck } from 'lucide-react';
 import { BULK_SAVER_PRODUCTS, REFILL_PRODUCTS } from '../data/catalog';
+import { Product } from '../types';
 import { ResilientImage } from './ResilientImage';
 
 interface TrustAndSaverSectionProps {
+  products?: Product[];
   onOpenProduct: (productId: string) => void;
 }
 
 export const TrustAndSaverSection: React.FC<TrustAndSaverSectionProps> = ({
+  products,
   onOpenProduct,
 }) => {
+  const bulkItems = BULK_SAVER_PRODUCTS.map((base) => {
+    const live = products?.find((p) => p.id === base.id);
+    return live ? { ...live, packLabel: base.packLabel } : base;
+  });
+  const refillItems = REFILL_PRODUCTS.map((base) => {
+    const live = products?.find((p) => p.id === base.id);
+    return live ? { ...live, pill: base.pill } : base;
+  });
+
   return (
     <section className="w-full bg-[#0b4a26] py-7 sm:py-8 text-white">
       <div className="max-w-6xl mx-auto px-4 sm:px-8 flex flex-col gap-6">
@@ -57,7 +69,7 @@ export const TrustAndSaverSection: React.FC<TrustAndSaverSectionProps> = ({
             </h3>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {BULK_SAVER_PRODUCTS.map((pack) => (
+              {bulkItems.map((pack) => (
                 <button
                   key={pack.id}
                   type="button"
@@ -87,14 +99,14 @@ export const TrustAndSaverSection: React.FC<TrustAndSaverSectionProps> = ({
             </h3>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {REFILL_PRODUCTS.map((item, idx) => (
+              {refillItems.map((item, idx) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => onOpenProduct(item.id)}
                   className="group flex flex-col items-center text-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b4a26] rounded-xl p-1"
                 >
-                  <div className="relative w-full h-24 rounded-xl border border-[#e1e9e2] bg-[#f8faf8] overflow-hidden flex items-center justify-center p-1.5">
+                  <div className="relative w-full h-24 rounded-xl border border-[#e1e9e2] bg-white overflow-hidden flex items-center justify-center p-1.5">
                     {idx > 0 && item.pill ? (
                       <span className="absolute top-1 left-1/2 -translate-x-1/2 z-10 bg-[#f6c431] text-[#101f16] text-[9px] font-extrabold px-2 py-0.5 rounded-full whitespace-nowrap shadow-xs">
                         {item.pill}
@@ -103,7 +115,7 @@ export const TrustAndSaverSection: React.FC<TrustAndSaverSectionProps> = ({
                     <ResilientImage
                       src={item.image}
                       alt={item.imageAlt}
-                      className="w-full h-full object-cover rounded-lg group-hover:scale-105 transition-transform duration-200"
+                      className="w-full h-full object-contain rounded-lg group-hover:scale-105 transition-transform duration-200"
                       fallbackLabel={item.title}
                     />
                   </div>

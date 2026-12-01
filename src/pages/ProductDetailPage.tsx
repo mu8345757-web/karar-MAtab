@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
+  MessageCircle,
   Minus,
   Plus,
   ShieldCheck,
@@ -14,12 +15,14 @@ import {
   Star,
   Truck,
 } from 'lucide-react';
+import { ProductImageGallery } from '../components/ProductImageGallery';
 import { ResilientImage } from '../components/ResilientImage';
-import { ALL_PRODUCTS, HERO_SLIDES } from '../data/catalog';
+import { ALL_PRODUCTS, resolveProductGallery } from '../data/catalog';
 import { Product } from '../types';
 
 interface ProductDetailPageProps {
   product: Product;
+  allProducts?: Product[];
   isNotified: boolean;
   onToggleNotify: (product: Product) => void;
   onBackHome: () => void;
@@ -27,10 +30,12 @@ interface ProductDetailPageProps {
   onOpenProduct: (productId: string) => void;
   onAddToCart: (product: Product, quantity: number) => void;
   onBuyNow: (product: Product, quantity: number) => void;
+  onOrderWhatsApp?: () => void;
 }
 
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   product,
+  allProducts = ALL_PRODUCTS,
   isNotified,
   onToggleNotify,
   onBackHome,
@@ -38,29 +43,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   onOpenProduct,
   onAddToCart,
   onBuyNow,
+  onOrderWhatsApp,
 }) => {
   const [quantity, setQuantity] = useState(1);
-  const [activeImageIdx, setActiveImageIdx] = useState(0);
 
-  const galleryImages = useMemo(() => {
-    const base =
-      product.gallery && product.gallery.length > 0
-        ? product.gallery
-        : [
-            product.image,
-            HERO_SLIDES[0].image,
-            HERO_SLIDES[1].image,
-          ];
-    return Array.from(new Set(base)).map((src, idx) => ({
-      src,
-      label:
-        idx === 0
-          ? `${product.title} Primary View`
-          : idx === 1
-            ? `${product.title} Apothecary Showcase`
-            : `${product.title} Botanical Preparation`,
-    }));
-  }, [product]);
+  const galleryImages = useMemo(
+    () => resolveProductGallery(product),
+    [product]
+  );
 
   const usageSteps = useMemo(() => {
     if (product.usageInstructions && product.usageInstructions.length > 0) {
@@ -97,28 +87,27 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
   useEffect(() => {
     setQuantity(1);
-    setActiveImageIdx(0);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [product.id]);
 
-  const relatedProducts = ALL_PRODUCTS.filter(
-    (p) => p.id !== product.id && p.category === product.category && !p.isUpcoming
-  ).slice(0, 4);
+  const relatedProducts = allProducts
+    .filter(
+      (p) => p.id !== product.id && p.category === product.category && !p.isUpcoming
+    )
+    .slice(0, 4);
 
   const fallbackRelated =
     relatedProducts.length >= 4
       ? relatedProducts
       : [
           ...relatedProducts,
-          ...ALL_PRODUCTS.filter(
+          ...allProducts.filter(
             (p) =>
               p.id !== product.id &&
               !p.isUpcoming &&
               !relatedProducts.some((r) => r.id === p.id)
           ),
         ].slice(0, 4);
-
-  const activeImg = galleryImages[activeImageIdx] ?? galleryImages[0];
 
   return (
     <div className="w-full bg-white py-6 sm:py-8">
@@ -161,62 +150,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         {/* Main Two-Column PDP Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Sticky Multi-Image Gallery */}
-          <div className="lg:col-span-5 lg:sticky lg:top-28 flex flex-col gap-3">
-            <div
-              className={`relative rounded-2xl overflow-hidden border border-[#dce6de] aspect-square flex items-center justify-center p-4 ${
-                activeImageIdx > 0 ? 'bg-[#0b4a26]' : 'bg-[#f6f9f6]'
-              }`}
-            >
-              {product.discountPercent ? (
-                <span className="absolute top-4 left-4 z-10 bg-[#e12729] text-white text-xs font-extrabold px-2.5 py-1 rounded tabular-nums">
-                  {product.discountPercent}% OFF
-                </span>
-              ) : null}
-              {product.isUpcoming ? (
-                <span className="absolute top-4 left-4 z-10 bg-[#f6c431] text-[#101f16] text-xs font-extrabold px-2.5 py-1 rounded">
-                  Coming Soon
-                </span>
-              ) : null}
-              <ResilientImage
-                src={activeImg.src}
-                alt={activeImg.label}
-                className={`w-full h-full rounded-xl ${
-                  activeImageIdx > 0 ? 'object-contain' : 'object-cover'
-                }`}
-                fallbackLabel={product.title}
-              />
-            </div>
-
-            {/* Thumbnail Strip */}
-            <div className="grid grid-cols-3 gap-2.5">
-              {galleryImages.map((img, idx) => {
-                const isSelected = idx === activeImageIdx;
-                return (
-                  <button
-                    key={`${img.src}-${idx}`}
-                    type="button"
-                    onClick={() => setActiveImageIdx(idx)}
-                    aria-label={`View ${img.label}`}
-                    className={`rounded-xl overflow-hidden border-2 p-1 aspect-[4/3] flex items-center justify-center transition-all ${
-                      idx > 0 ? 'bg-[#0b4a26]' : 'bg-[#f6f9f6]'
-                    } ${
-                      isSelected
-                        ? 'border-[#0b4a26] ring-2 ring-[#f6c431]'
-                        : 'border-[#dce6de] opacity-80 hover:opacity-100'
-                    }`}
-                  >
-                    <ResilientImage
-                      src={img.src}
-                      alt={img.label}
-                      className={`w-full h-full rounded-lg ${
-                        idx > 0 ? 'object-contain' : 'object-cover'
-                      }`}
-                      fallbackLabel={product.title}
-                    />
-                  </button>
-                );
-              })}
-            </div>
+          <div className="lg:col-span-5 lg:sticky lg:top-28">
+            <ProductImageGallery
+              productId={product.id}
+              productTitle={`${product.title} ${product.subtitle}`.trim()}
+              images={galleryImages}
+              discountPercent={product.discountPercent}
+              isUpcoming={product.isUpcoming}
+            />
           </div>
 
           {/* Right Contiguous Purchase Module */}
@@ -355,47 +296,61 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 </button>
               </div>
             ) : (
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <div className="flex items-center border border-[#cbd5ce] rounded-lg bg-[#f8faf8]">
+              <div className="flex flex-col gap-3 pt-2">
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center border border-[#cbd5ce] rounded-lg bg-[#f8faf8]">
+                    <button
+                      type="button"
+                      aria-label="Decrease quantity"
+                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      className="p-3 text-[#0b4a26] hover:bg-[#e3f1e6] rounded-l-lg"
+                    >
+                      <Minus className="w-4 h-4" />
+                    </button>
+                    <span className="px-4 text-sm font-extrabold tabular-nums">
+                      {quantity}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Increase quantity"
+                      onClick={() => setQuantity((q) => Math.min(20, q + 1))}
+                      className="p-3 text-[#0b4a26] hover:bg-[#e3f1e6] rounded-r-lg"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+
                   <button
                     type="button"
-                    aria-label="Decrease quantity"
-                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="p-3 text-[#0b4a26] hover:bg-[#e3f1e6] rounded-l-lg"
+                    onClick={() => onAddToCart(product, quantity)}
+                    className="flex-1 min-w-[200px] py-3 px-5 rounded-lg bg-[#0b4a26] hover:bg-[#08381c] text-white text-sm font-bold transition-colors flex items-center justify-center gap-2 shadow-sm"
                   >
-                    <Minus className="w-4 h-4" />
-                  </button>
-                  <span className="px-4 text-sm font-extrabold tabular-nums">
-                    {quantity}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label="Increase quantity"
-                    onClick={() => setQuantity((q) => Math.min(20, q + 1))}
-                    className="p-3 text-[#0b4a26] hover:bg-[#e3f1e6] rounded-r-lg"
-                  >
-                    <Plus className="w-4 h-4" />
+                    <ShoppingCart className="w-4 h-4" />
+                    <span className="tabular-nums">
+                      Add to Bag — Rs. {(product.price * quantity).toLocaleString()}
+                    </span>
                   </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => onAddToCart(product, quantity)}
-                  className="flex-1 min-w-[180px] py-3 px-5 rounded-lg bg-[#0b4a26] hover:bg-[#08381c] text-white text-sm font-bold transition-colors flex items-center justify-center gap-2 shadow-sm"
-                >
-                  <ShoppingCart className="w-4 h-4" />
-                  <span className="tabular-nums">
-                    Add to Cart — Rs. {(product.price * quantity).toLocaleString()}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onBuyNow(product, quantity)}
-                  className="py-3 px-5 rounded-lg bg-[#f6c431] hover:bg-[#ffdb66] text-[#101f16] text-sm font-extrabold transition-colors shadow-sm"
-                >
-                  Buy Now (COD)
-                </button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onBuyNow(product, quantity)}
+                    className="py-3 px-5 rounded-lg bg-[#f6c431] hover:bg-[#ffdb66] text-[#101f16] text-xs sm:text-sm font-extrabold transition-colors shadow-sm"
+                  >
+                    Buy Now (Express Checkout)
+                  </button>
+                  {onOrderWhatsApp ? (
+                    <button
+                      type="button"
+                      onClick={onOrderWhatsApp}
+                      className="py-3 px-5 rounded-lg bg-[#149e49] hover:bg-[#0f853c] text-white text-xs sm:text-sm font-extrabold transition-colors shadow-sm inline-flex items-center justify-center gap-2"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>Order on WhatsApp</span>
+                    </button>
+                  ) : null}
+                </div>
               </div>
             )}
 
@@ -433,11 +388,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   onClick={() => onOpenProduct(rel.id)}
                   className="text-left flex flex-col gap-1.5"
                 >
-                  <div className="w-full h-32 rounded-lg overflow-hidden bg-[#f4f6f4]">
+                  <div className="w-full aspect-square rounded-lg overflow-hidden bg-white border border-[#edf2ee] p-2 flex items-center justify-center">
                     <ResilientImage
                       src={rel.image}
                       alt={rel.imageAlt}
-                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
+                      className="w-full h-full object-contain hover:scale-105 transition-transform duration-200"
                       fallbackLabel={rel.title}
                     />
                   </div>

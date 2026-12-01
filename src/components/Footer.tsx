@@ -12,7 +12,8 @@ interface FooterProps {
   onOpenAbout: () => void;
   onOpenContact: () => void;
   onOpenAccount: () => void;
-  onOpenLogin: () => void;
+  onOpenLogin?: () => void;
+  onOpenAdmin: () => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({
@@ -22,15 +23,21 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenAbout,
   onOpenContact,
   onOpenAccount,
-  onOpenLogin,
+  onOpenAdmin,
 }) => {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const [subError, setSubError] = useState<string | null>(null);
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
-    await subscribeNewsletterInSupabase(email);
+    setSubError(null);
+    const res = await subscribeNewsletterInSupabase(email);
+    if (res.error) {
+      setSubError(res.error);
+      return;
+    }
     setSubscribed(true);
     setEmail('');
   };
@@ -45,12 +52,14 @@ export const Footer: React.FC<FooterProps> = ({
             onClick={() => onSelectNav('home')}
             className="flex items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c431] rounded"
           >
-            <ResilientImage
-              src={LOGO_URL}
-              alt="Karar Matab Logo"
-              className="h-9 w-9 object-contain brightness-0 invert"
-              fallbackLabel="KM"
-            />
+            <div className="w-11 h-11 rounded-full bg-white km-logo-badge border-2 border-[#d4e1d8] p-1.5 shadow-sm overflow-hidden flex items-center justify-center shrink-0">
+              <ResilientImage
+                src={LOGO_URL}
+                alt="Karar Matab Logo"
+                className="w-full h-full object-contain object-right"
+                fallbackLabel="KM"
+              />
+            </div>
             <div className="flex flex-col leading-none">
               <span className="text-lg font-extrabold text-white tracking-tight">
                 Karar
@@ -101,15 +110,6 @@ export const Footer: React.FC<FooterProps> = ({
                   className="hover:text-white transition-colors"
                 >
                   My Account
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={onOpenLogin}
-                  className="hover:text-white transition-colors"
-                >
-                  Sign In
                 </button>
               </li>
               <li>
@@ -166,6 +166,15 @@ export const Footer: React.FC<FooterProps> = ({
                   Immunity &amp; Defense
                 </button>
               </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={onOpenAdmin}
+                  className="hover:text-[#f6c431] font-bold transition-colors inline-flex items-center gap-1"
+                >
+                  <span>Admin Panel</span>
+                </button>
+              </li>
             </ul>
           </div>
 
@@ -215,24 +224,34 @@ export const Footer: React.FC<FooterProps> = ({
                 <span>Subscribed!</span>
               </div>
             ) : (
-              <form onSubmit={handleSubscribe} className="flex items-stretch">
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Sign up newsletter"
-                  aria-label="Sign up newsletter"
-                  className="px-3 py-2 rounded-l-md bg-white text-[#101f16] placeholder:text-[#707971] text-xs w-full focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  aria-label="Submit newsletter email"
-                  className="bg-[#f6c431] hover:bg-[#ffdb66] text-[#101f16] px-3 rounded-r-md flex items-center justify-center transition-colors shrink-0"
-                >
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </form>
+              <>
+                <form onSubmit={handleSubscribe} className="flex items-stretch">
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (subError) setSubError(null);
+                    }}
+                    placeholder="Sign up newsletter"
+                    aria-label="Sign up newsletter"
+                    className="px-3 py-2 rounded-l-md bg-white text-[#101f16] placeholder:text-[#707971] text-xs w-full focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Submit newsletter email"
+                    className="bg-[#f6c431] hover:bg-[#ffdb66] text-[#101f16] px-3 rounded-r-md flex items-center justify-center transition-colors shrink-0"
+                  >
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </form>
+                {subError ? (
+                  <p className="text-[11px] text-[#ffdb66] leading-snug">
+                    {subError}
+                  </p>
+                ) : null}
+              </>
             )}
           </div>
         </div>

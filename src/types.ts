@@ -20,7 +20,7 @@ export type NavSectionId =
 
 export type InfoTopic = 'about' | 'contact' | 'policies' | 'faqs' | 'shipping';
 
-export type AccountTab = 'profile' | 'orders' | 'addresses' | 'password';
+export type AccountTab = 'profile' | 'orders' | 'addresses' | 'password' | 'admin';
 
 export type PageRoute =
   | { type: 'home' }
@@ -37,12 +37,23 @@ export type PageRoute =
   | { type: 'consultation' }
   | { type: 'checkout' }
   | { type: 'order-confirmation'; orderId?: string }
+  | { type: 'track-order'; orderId?: string }
   | { type: 'login' }
   | { type: 'signup' }
   | { type: 'account'; tab?: AccountTab }
+  | { type: 'admin' }
   | { type: 'about' }
   | { type: 'contact' }
   | { type: 'info'; topic: InfoTopic };
+
+export interface ProductImageRecord {
+  id?: string;
+  imageUrl: string;
+  storagePath?: string | null;
+  altText: string;
+  isMain: boolean;
+  sortOrder: number;
+}
 
 export interface Product {
   id: string;
@@ -58,6 +69,7 @@ export interface Product {
   image: string;
   imageAlt: string;
   gallery?: string[];
+  galleryImages?: ProductImageRecord[];
   packSize: string;
   mizaj: string;
   dosage: string;
@@ -119,7 +131,15 @@ export interface OrderReceipt {
   discount: number;
   total: number;
   createdAt: string;
-  status?: 'Pending Backend Dispatch Sync' | 'Awaiting Confirmation';
+  status?:
+    | 'pending'
+    | 'processing'
+    | 'shipped'
+    | 'delivered'
+    | 'cancelled'
+    | 'Pending Backend Dispatch Sync'
+    | 'Awaiting Confirmation'
+    | string;
 }
 
 export interface CustomerProfile {
@@ -129,6 +149,7 @@ export interface CustomerProfile {
   city: string;
   preferredMizaj: string;
   isSignedIn: boolean;
+  role?: 'customer' | 'admin';
 }
 
 export interface CustomerAddress {

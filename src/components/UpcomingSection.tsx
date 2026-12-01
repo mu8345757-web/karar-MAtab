@@ -1,16 +1,23 @@
 import React from 'react';
 import { UPCOMING_PRODUCTS } from '../data/catalog';
+import { Product } from '../types';
 import { ResilientImage } from './ResilientImage';
 
 interface UpcomingSectionProps {
+  products?: Product[];
   notifiedIds: string[];
   onOpenProduct: (productId: string) => void;
 }
 
 export const UpcomingSection: React.FC<UpcomingSectionProps> = ({
+  products,
   notifiedIds,
   onOpenProduct,
 }) => {
+  const items = UPCOMING_PRODUCTS.map(
+    (base) => products?.find((p) => p.id === base.id) ?? base
+  );
+
   return (
     <section className="w-full bg-[#f3e0ab] py-7 sm:py-8">
       <div className="max-w-6xl mx-auto px-4 sm:px-8 flex flex-col gap-5">
@@ -24,7 +31,7 @@ export const UpcomingSection: React.FC<UpcomingSectionProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {UPCOMING_PRODUCTS.map((item) => {
+          {items.map((item) => {
             const isNotified = notifiedIds.includes(item.id);
             return (
               <div
@@ -34,12 +41,12 @@ export const UpcomingSection: React.FC<UpcomingSectionProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenProduct(item.id)}
-                  className="w-20 h-20 rounded-lg overflow-hidden bg-white border border-[#ede6ce] shrink-0"
+                  className="w-20 h-20 rounded-lg overflow-hidden bg-white border border-[#ede6ce] p-1 shrink-0 flex items-center justify-center"
                 >
                   <ResilientImage
                     src={item.image}
                     alt={item.imageAlt}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain"
                     fallbackLabel={item.title}
                   />
                 </button>

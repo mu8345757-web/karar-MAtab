@@ -3,6 +3,7 @@ import { HEALTH_CATEGORIES } from '../data/catalog';
 import { CategoryFilter } from '../types';
 
 interface CategoryStripProps {
+  language?: 'en' | 'ur';
   activeCategory: CategoryFilter;
   onSelectCategory: (cat: CategoryFilter) => void;
 }
@@ -60,14 +61,16 @@ const CategoryIconSvg: React.FC<{ id: string }> = ({ id }) => {
 };
 
 export const CategoryStrip: React.FC<CategoryStripProps> = ({
+  language = 'en',
   activeCategory,
   onSelectCategory,
 }) => {
+  const isUrdu = language === 'ur';
   return (
     <section className="w-full bg-white py-7 sm:py-8">
       <div className="max-w-5xl mx-auto px-4 sm:px-8 flex flex-col items-center gap-6">
         <h2 className="text-xl sm:text-2xl font-extrabold text-[#101f16] text-center">
-          Shop by Health Category
+          {isUrdu ? 'صحت کی قسم کے مطابق خریدیں' : 'Shop by Health Category'}
         </h2>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-5 w-full">

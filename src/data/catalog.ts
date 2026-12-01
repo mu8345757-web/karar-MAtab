@@ -2,10 +2,10 @@ import {
   BasketPackage,
   HikmatArticle,
   Product,
+  ProductImageRecord,
 } from '../types';
 
-export const LOGO_URL =
-  'https://lh3.googleusercontent.com/aida-public/AB6AXuBthA7ptNboBZXt6ZIF354_K1lAEoIpv7oKLf05RSjA2UBIPIrl6PAh82XAMEUpheMC1SUGROKAmOn0l2JWVJv-QVHIy03xaPo19gI0kWbDeFzCCMA2xrMYnT-Vxu7quoowShVxgRApCgjCPFO87ZeZYLcZUsObhKa8Z1Pu9ujkIGYZZeV7zLox7ok5GBY4wW0Ua_X8gVaJlGntG1tNQpxVJSgVhkfHHEHjvCql';
+export const LOGO_URL = '/assets/aistudio/image_660cf042.png';
 
 export const HERO_IMAGE_URL =
   '/src/assets/images/hero_slide1_cutout.png';
@@ -100,6 +100,12 @@ export const BUNDLE_DEAL_PRODUCTS: Product[] = [
     image:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuAy7IDtECZMzT4iecqHgFGGGsU7CiQbWcL4SUvvVqtIwepxuLWM7gGfPLp5sGa2CtAKPBpN-Hz_qUL828K0WfWfRNAkSC_mgTEw3xtZirrrQyCOxTXsh4M7uDIzCb8DdZALySCjvFm_kTW8hHMqRk9V_UU22W7vzZGYgBwhWRXig30axQbEsEf4o03V0gWTfHqChKQPMRwNfXFTlJ4vVBC_-Rv7on3LNTKoX7E0',
     imageAlt: 'Family Daily Hikmat Bundle with 4 herbal jars',
+    gallery: [
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuAy7IDtECZMzT4iecqHgFGGGsU7CiQbWcL4SUvvVqtIwepxuLWM7gGfPLp5sGa2CtAKPBpN-Hz_qUL828K0WfWfRNAkSC_mgTEw3xtZirrrQyCOxTXsh4M7uDIzCb8DdZALySCjvFm_kTW8hHMqRk9V_UU22W7vzZGYgBwhWRXig30axQbEsEf4o03V0gWTfHqChKQPMRwNfXFTlJ4vVBC_-Rv7on3LNTKoX7E0',
+      '/src/assets/images/unani_gift_box_pack_1796038073730.jpg',
+      '/src/assets/images/jujubid_relief_jar_1796037931883.jpg',
+      '/src/assets/images/copper_distillate_arq_pour_1796038073600.jpg',
+    ],
     packSize: '4-Item Family Pack',
     mizaj: 'Balanced (Motadil)',
     dosage: 'Follow individual jar labels for morning & evening digestive balance.',
@@ -122,6 +128,12 @@ export const BUNDLE_DEAL_PRODUCTS: Product[] = [
     image:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuAYjzMm97pIKr-d2G2DgB8t65BM0qgmfdlejw2rJExI3TTuLtmvH6vl-1JlRhRbzlcJjFRAW5mQf1R6KhvYb2gUovF0S4GrgSdSrS_UZw3taIfeNmRxjJoC-jDn4Jkfmm7to0oY4gEou5J3ffeAGJEXqXOJQMlfE28B59Ox8puscRYsy0mUgp6Arx7UzjJ4U9t_J6KEBBQM0n-g7LkkPMRAaOlX2CEcj7I3qenO',
     imageAlt: 'Immunity and Heart Care herbal jars and syrup bundle',
+    gallery: [
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuAYjzMm97pIKr-d2G2DgB8t65BM0qgmfdlejw2rJExI3TTuLtmvH6vl-1JlRhRbzlcJjFRAW5mQf1R6KhvYb2gUovF0S4GrgSdSrS_UZw3taIfeNmRxjJoC-jDn4Jkfmm7to0oY4gEou5J3ffeAGJEXqXOJQMlfE28B59Ox8puscRYsy0mUgp6Arx7UzjJ4U9t_J6KEBBQM0n-g7LkkPMRAaOlX2CEcj7I3qenO',
+      '/src/assets/images/unani_gift_box_pack_1796038073730.jpg',
+      '/src/assets/images/honey_saffron_closeup_1796038073989.jpg',
+      '/src/assets/images/arq_kabiduler_bottle_1796037933272.jpg',
+    ],
     packSize: '4-Item Family Pack',
     mizaj: 'Balanced Cooling',
     dosage: '1 teaspoon Khamira each morning with lukewarm milk or water.',
@@ -144,6 +156,12 @@ export const BUNDLE_DEAL_PRODUCTS: Product[] = [
     image:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuD0kPQ3iioNvDXbNPYS4glayjRzUfNNOaDxWrAdpAttSu7pdJut-HHUmQ9HNUbr1spW9Xzu2BaQge9SMj-B2Guc7JDgCFTSWvBbtSTeQaB3p6ykZB-AhJ5uIOFhRkLe6NKe3n0zi7jOEZixOk5bsRDk5cU-cxggqwjnA6FB5AsvMANn-vkg7YhCSbczH6C1-n2yb_n0NKYwgf1d44E6yrOBtES_sMNyQr4gWqmm',
     imageAlt: 'Joint and Vitality herbal bundle jars and tablets',
+    gallery: [
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuD0kPQ3iioNvDXbNPYS4glayjRzUfNNOaDxWrAdpAttSu7pdJut-HHUmQ9HNUbr1spW9Xzu2BaQge9SMj-B2Guc7JDgCFTSWvBbtSTeQaB3p6ykZB-AhJ5uIOFhRkLe6NKe3n0zi7jOEZixOk5bsRDk5cU-cxggqwjnA6FB5AsvMANn-vkg7YhCSbczH6C1-n2yb_n0NKYwgf1d44E6yrOBtES_sMNyQr4gWqmm',
+      '/src/assets/images/unani_gift_box_pack_1796038073730.jpg',
+      '/src/assets/images/roghan_suranjan_oil_1796037933144.jpg',
+      '/src/assets/images/majoon_aziz_open_1796037933606.jpg',
+    ],
     packSize: '4-Item Care Pack',
     mizaj: 'Warm & Restorative',
     dosage: 'Internal tonic morning & evening; apply massage oil externally before bed.',
@@ -169,6 +187,12 @@ export const SUPER_DEAL_PRODUCTS: Product[] = [
     image:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuDdXCvhWA-ZCmMfFsP8dnQ99r2KMlI-QaYL2uF8wtZARySB3lruf2GLzSy84d_htkvsaHw9g6U1a0KCvcgpaamfyw89t6L7_7hS5S7aYCoqy-AmMkGsbsmc5ArgF1F5RNwrIXTTwFCeboiGwwX6DGX9RSVJ-59I1vfQe-8SB5M1YeYWuAsJIOz5dKlKqfP795vtXM_1FgySARyFG4rMCYCzWL9oEcwVbwlg9MTk',
     imageAlt: 'Amber glass bottle of pure distilled Arq-e-Mako & Kasni',
+    gallery: [
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuDdXCvhWA-ZCmMfFsP8dnQ99r2KMlI-QaYL2uF8wtZARySB3lruf2GLzSy84d_htkvsaHw9g6U1a0KCvcgpaamfyw89t6L7_7hS5S7aYCoqy-AmMkGsbsmc5ArgF1F5RNwrIXTTwFCeboiGwwX6DGX9RSVJ-59I1vfQe-8SB5M1YeYWuAsJIOz5dKlKqfP795vtXM_1FgySARyFG4rMCYCzWL9oEcwVbwlg9MTk',
+      '/src/assets/images/arq_kabiduler_bottle_1796037933272.jpg',
+      '/src/assets/images/copper_distillate_arq_pour_1796038073600.jpg',
+      '/src/assets/images/amber_bottle_back_seal_1796038071981.jpg',
+    ],
     packSize: '500ml Glass Bottle',
     mizaj: 'Cold & Moist (Barid Ratab)',
     dosage: '50ml diluted with equal fresh water twice daily before meals.',
@@ -191,6 +215,12 @@ export const SUPER_DEAL_PRODUCTS: Product[] = [
     image:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuBUzblBFtUy2InYBk25vWWQA2bVHE6kIUikIMfRaTd2sGNZpzEyuCKRONzdDTE6U5q98hbef1BIGWuAD7RN5UtcRwcghrpcAfxrMJoqbrsKAtT_YZybgdiMZBTvLqC2qceJBAWpODHFPeKgHC_Ks3eHz_LJzZKJnrGURrxzpJa998wsoIpsDzlbCljp705bxwYA554lwaxoFX4-5B_bEuSdm-OD6lBEg4ZK-kn0',
     imageAlt: 'Dark herbal Majoon paste jar with wooden spoon',
+    gallery: [
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuBUzblBFtUy2InYBk25vWWQA2bVHE6kIUikIMfRaTd2sGNZpzEyuCKRONzdDTE6U5q98hbef1BIGWuAD7RN5UtcRwcghrpcAfxrMJoqbrsKAtT_YZybgdiMZBTvLqC2qceJBAWpODHFPeKgHC_Ks3eHz_LJzZKJnrGURrxzpJa998wsoIpsDzlbCljp705bxwYA554lwaxoFX4-5B_bEuSdm-OD6lBEg4ZK-kn0',
+      '/src/assets/images/majoon_aziz_open_1796037933606.jpg',
+      '/src/assets/images/honey_saffron_closeup_1796038073989.jpg',
+      '/src/assets/images/botanical_herbs_mortar_1796038070356.jpg',
+    ],
     packSize: '250g Jar',
     mizaj: 'Warm & Moist',
     dosage: '1 teaspoon morning and night with lukewarm milk.',
@@ -210,9 +240,14 @@ export const SUPER_DEAL_PRODUCTS: Product[] = [
     discountPercent: 50,
     rating: 4.9,
     reviewsCount: 189,
-    image:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuDq_wTNQgFTHjd-pgwmoWP1sz9FimzeNPSGnMRXQFWdwdBJhhBsSdoUV2GrKx0tAVVe5UeSovhxMGHDVYpIeIJM9a2f_1eynqlqJRhIPpfdGAq43ebkNjGtBgZoAZB4K1r8dORYh5QZE1Ily15Jyb0YPf1O7D7f9ErkDzOrdx7yz7p06Elxhhvgv3vET-fdjAhB4W4JXyy6gyaY1Pt5AAFKi3aNYvt_IDwYPmQC',
+    image: '/src/assets/images/safoof_mughaliz_powder_1796037933739.jpg',
     imageAlt: 'Sealed Unani herbal powder jar Safoof-e-Mughaliz Special',
+    gallery: [
+      '/src/assets/images/safoof_mughaliz_powder_1796037933739.jpg',
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuDq_wTNQgFTHjd-pgwmoWP1sz9FimzeNPSGnMRXQFWdwdBJhhBsSdoUV2GrKx0tAVVe5UeSovhxMGHDVYpIeIJM9a2f_1eynqlqJRhIPpfdGAq43ebkNjGtBgZoAZB4K1r8dORYh5QZE1Ily15Jyb0YPf1O7D7f9ErkDzOrdx7yz7p06Elxhhvgv3vET-fdjAhB4W4JXyy6gyaY1Pt5AAFKi3aNYvt_IDwYPmQC',
+      '/src/assets/images/unani_raw_roots_tray_1796038071365.jpg',
+      '/src/assets/images/amber_bottle_back_seal_1796038071981.jpg',
+    ],
     packSize: '200g Jar',
     mizaj: 'Balanced Cooling-Moist',
     dosage: '1 teaspoon before breakfast and sleep with cold milk.',
@@ -237,6 +272,12 @@ export const BULK_SAVER_PRODUCTS: Array<
     reviewsCount: 98,
     image: '/src/assets/images/bulk_pouch_asgandh_1796033225230.jpg',
     imageAlt: 'Asgandh Nagori 1kg sealed matte black food-grade herbal pouch',
+    gallery: [
+      '/src/assets/images/bulk_pouch_asgandh_1796033225230.jpg',
+      '/src/assets/images/unani_raw_roots_tray_1796038071365.jpg',
+      '/src/assets/images/safoof_mughaliz_powder_1796037933739.jpg',
+      '/src/assets/images/botanical_herbs_mortar_1796038070356.jpg',
+    ],
     packSize: '1 kg Airtight Pouch',
     mizaj: 'Warm & Dry',
     dosage: '3g finely powdered root with warm milk at bedtime.',
@@ -258,6 +299,12 @@ export const BULK_SAVER_PRODUCTS: Array<
     reviewsCount: 112,
     image: '/src/assets/images/bulk_pouch_gond_kateera_1796033226368.jpg',
     imageAlt: 'Gond Kateera 1kg sealed olive-green crystal cooling gum pouch',
+    gallery: [
+      '/src/assets/images/bulk_pouch_gond_kateera_1796033226368.jpg',
+      '/src/assets/images/unani_raw_roots_tray_1796038071365.jpg',
+      '/src/assets/images/jazib_dilshaan_jar_1796038027405.jpg',
+      '/src/assets/images/copper_distillate_arq_pour_1796038073600.jpg',
+    ],
     packSize: '1 kg Airtight Pouch',
     mizaj: 'Cooling & Moist (Barid Ratab)',
     dosage: 'Soak 1 teaspoon crystals overnight in water; consume chilled in morning.',
@@ -279,6 +326,12 @@ export const BULK_SAVER_PRODUCTS: Array<
     reviewsCount: 145,
     image: '/src/assets/images/bulk_pouch_ispaghol_1796033227309.jpg',
     imageAlt: 'Ispaghol Psyllium Husk 750g golden-amber translucent herbal pouch',
+    gallery: [
+      '/src/assets/images/bulk_pouch_ispaghol_1796033227309.jpg',
+      '/src/assets/images/unani_raw_roots_tray_1796038071365.jpg',
+      '/src/assets/images/refill_kaplayi_pouch_1796037953767.jpg',
+      '/src/assets/images/copper_distillate_arq_pour_1796038073600.jpg',
+    ],
     packSize: '750g Airtight Pouch',
     mizaj: 'Cold & Moist',
     dosage: '1–2 teaspoons stirred into water, milk, or yogurt daily.',
@@ -300,6 +353,12 @@ export const BULK_SAVER_PRODUCTS: Array<
     reviewsCount: 204,
     image: '/src/assets/images/bulk_pouch_kalonji_1796033228520.jpg',
     imageAlt: 'Organic Kalonji Seeds & Herbs 1kg natural kraft food-grade pouch',
+    gallery: [
+      '/src/assets/images/bulk_pouch_kalonji_1796033228520.jpg',
+      '/src/assets/images/unani_raw_roots_tray_1796038071365.jpg',
+      '/src/assets/images/com_fasionate_bottle_1796037933510.jpg',
+      '/src/assets/images/honey_saffron_closeup_1796038073989.jpg',
+    ],
     packSize: '1 kg Airtight Pouch',
     mizaj: 'Warm & Dry',
     dosage: '7–10 seeds chewed with warm water and honey each morning.',
@@ -325,9 +384,14 @@ export const REFILL_PRODUCTS: Array<Product & { pill: string }> = [
     discountPercent: 50,
     rating: 4.8,
     reviewsCount: 84,
-    image:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuDmXbkXLWbBpy1yee4f5alwmwacIkNfOoBXyc-LMeE18pJIYloNFEQpqYutoapwn3imW8T3kaPJ5z7HlwM6wlnSfRAHjqqebI4raXP63_KWdxn1fJs6T_qVH4YKQ_vWUPJAsU-M_yLhYVQRKPdJcn7lsQiAgwu-pu4gqWgq6Kog-jU-RwasCGYfAdVFTz3_66fmFURuihh88awRP6HPewVMuWMG_f3mpcEucDIg',
+    image: '/src/assets/images/refill_kaplayi_pouch_1796037953767.jpg',
     imageAlt: 'Kaplayi Powder 50% off refill pouch',
+    gallery: [
+      '/src/assets/images/refill_kaplayi_pouch_1796037953767.jpg',
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuDmXbkXLWbBpy1yee4f5alwmwacIkNfOoBXyc-LMeE18pJIYloNFEQpqYutoapwn3imW8T3kaPJ5z7HlwM6wlnSfRAHjqqebI4raXP63_KWdxn1fJs6T_qVH4YKQ_vWUPJAsU-M_yLhYVQRKPdJcn7lsQiAgwu-pu4gqWgq6Kog-jU-RwasCGYfAdVFTz3_66fmFURuihh88awRP6HPewVMuWMG_f3mpcEucDIg',
+      '/src/assets/images/jujubid_relief_jar_1796037931883.jpg',
+      '/src/assets/images/botanical_herbs_mortar_1796038070356.jpg',
+    ],
     packSize: '150g Refill Pouch',
     mizaj: 'Balanced',
     dosage: 'Half teaspoon with lukewarm water after meals.',
@@ -348,9 +412,14 @@ export const REFILL_PRODUCTS: Array<Product & { pill: string }> = [
     discountPercent: 50,
     rating: 4.7,
     reviewsCount: 69,
-    image:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuBUzblBFtUy2InYBk25vWWQA2bVHE6kIUikIMfRaTd2sGNZpzEyuCKRONzdDTE6U5q98hbef1BIGWuAD7RN5UtcRwcghrpcAfxrMJoqbrsKAtT_YZybgdiMZBTvLqC2qceJBAWpODHFPeKgHC_Ks3eHz_LJzZKJnrGURrxzpJa998wsoIpsDzlbCljp705bxwYA554lwaxoFX4-5B_bEuSdm-OD6lBEg4ZK-kn0',
+    image: '/src/assets/images/refill_chirayta_bottle_1796037954726.jpg',
     imageAlt: 'Chirayta Tablets refill jar',
+    gallery: [
+      '/src/assets/images/refill_chirayta_bottle_1796037954726.jpg',
+      '/src/assets/images/qurs_masiget_tablets_1796037933038.jpg',
+      '/src/assets/images/refill_neem_bundle_1796037955099.jpg',
+      '/src/assets/images/amber_bottle_back_seal_1796038071981.jpg',
+    ],
     packSize: '60 Tablets Refill',
     mizaj: 'Cooling Bitter',
     dosage: '1 tablet twice daily with fresh water.',
@@ -371,9 +440,14 @@ export const REFILL_PRODUCTS: Array<Product & { pill: string }> = [
     discountPercent: 50,
     rating: 4.8,
     reviewsCount: 93,
-    image:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuDq_wTNQgFTHjd-pgwmoWP1sz9FimzeNPSGnMRXQFWdwdBJhhBsSdoUV2GrKx0tAVVe5UeSovhxMGHDVYpIeIJM9a2f_1eynqlqJRhIPpfdGAq43ebkNjGtBgZoAZB4K1r8dORYh5QZE1Ily15Jyb0YPf1O7D7f9ErkDzOrdx7yz7p06Elxhhvgv3vET-fdjAhB4W4JXyy6gyaY1Pt5AAFKi3aNYvt_IDwYPmQC',
+    image: '/src/assets/images/refill_neem_bundle_1796037955099.jpg',
     imageAlt: 'Neem Leaf Extract refill pack',
+    gallery: [
+      '/src/assets/images/refill_neem_bundle_1796037955099.jpg',
+      '/src/assets/images/refill_chirayta_bottle_1796037954726.jpg',
+      '/src/assets/images/jin_dantiyan_manjan_1796037933739.jpg',
+      '/src/assets/images/unani_raw_roots_tray_1796038071365.jpg',
+    ],
     packSize: '3-Pack Refill Bundle',
     mizaj: 'Cold & Dry',
     dosage: '1 capsule or 2g powder with water each morning.',
@@ -394,9 +468,14 @@ export const REFILL_PRODUCTS: Array<Product & { pill: string }> = [
     discountPercent: 50,
     rating: 4.9,
     reviewsCount: 121,
-    image:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuDdCAZ0f5xoWlRCz46s9oObTQvVHkywPjknRYmX5AQg6GM8PnQSgzmikYWhJkzWoHQYe43CEyW9kNiF3YAaWnA8aIwvkIqVPr0dRN7i7_oJp3miFwBo0tQp7bS8rd4Rsrhw6HdOUgA9cBLHzVoyDULyFXe-_xP7uohpkHJawfRsFaFeX5E871MllEgmrXM7Cu2inZrwN9mEJSpmWtinmTTEHjebNo-SfL8r8sZf',
+    image: '/src/assets/images/refill_triphala_jar_1796037954681.jpg',
     imageAlt: 'Triphala Churna refill jar',
+    gallery: [
+      '/src/assets/images/refill_triphala_jar_1796037954681.jpg',
+      '/src/assets/images/safoof_mughaliz_powder_1796037933739.jpg',
+      '/src/assets/images/amber_bottle_back_seal_1796038071981.jpg',
+      '/src/assets/images/botanical_herbs_mortar_1796038070356.jpg',
+    ],
     packSize: '200g Refill Jar',
     mizaj: 'Balanced (Motadil)',
     dosage: '1 teaspoon in lukewarm water before sleep.',
@@ -419,9 +498,14 @@ export const BESTSELLING_PRODUCTS: Product[] = [
     discountPercent: 50,
     rating: 4.9,
     reviewsCount: 184,
-    image:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuDdCAZ0f5xoWlRCz46s9oObTQvVHkywPjknRYmX5AQg6GM8PnQSgzmikYWhJkzWoHQYe43CEyW9kNiF3YAaWnA8aIwvkIqVPr0dRN7i7_oJp3miFwBo0tQp7bS8rd4Rsrhw6HdOUgA9cBLHzVoyDULyFXe-_xP7uohpkHJawfRsFaFeX5E871MllEgmrXM7Cu2inZrwN9mEJSpmWtinmTTEHjebNo-SfL8r8sZf',
+    image: '/src/assets/images/com_fasionate_bottle_1796037933510.jpg',
     imageAlt: 'Com Fasionate Care 10 Tabs bottle',
+    gallery: [
+      '/src/assets/images/com_fasionate_bottle_1796037933510.jpg',
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuDdCAZ0f5xoWlRCz46s9oObTQvVHkywPjknRYmX5AQg6GM8PnQSgzmikYWhJkzWoHQYe43CEyW9kNiF3YAaWnA8aIwvkIqVPr0dRN7i7_oJp3miFwBo0tQp7bS8rd4Rsrhw6HdOUgA9cBLHzVoyDULyFXe-_xP7uohpkHJawfRsFaFeX5E871MllEgmrXM7Cu2inZrwN9mEJSpmWtinmTTEHjebNo-SfL8r8sZf',
+      '/src/assets/images/amber_bottle_back_seal_1796038071981.jpg',
+      '/src/assets/images/unani_raw_roots_tray_1796038071365.jpg',
+    ],
     packSize: '10 Tabs Bottle',
     mizaj: 'Balanced (Motadil)',
     dosage: '1 tablet twice daily after meals with lukewarm water.',
@@ -444,6 +528,12 @@ export const BESTSELLING_PRODUCTS: Product[] = [
     image:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuBSK7840VM2ps9UKbJc3FZOoX4f0U8Qm8OLG03aGC2c67Uz6Ub8lZRDYaG2R7sqI1hPEkW0mTRqWQoZFL1AvAqQmqxzGaWksOj6vbYpMqn3A1gs6-XZjNeW8h7NPO6H3RNIGb5GM5wTQHm1eEqq5cBl9qKuUoSzH7PSQKIFY1KhdgdO5LqFvuH7b_qYvMvWGgpslyAiqq96-H7SAq5eVXiCXs-PQk194LoxNTFJ',
     imageAlt: 'Majoon-e-Aziz 200g amber jar',
+    gallery: [
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuBSK7840VM2ps9UKbJc3FZOoX4f0U8Qm8OLG03aGC2c67Uz6Ub8lZRDYaG2R7sqI1hPEkW0mTRqWQoZFL1AvAqQmqxzGaWksOj6vbYpMqn3A1gs6-XZjNeW8h7NPO6H3RNIGb5GM5wTQHm1eEqq5cBl9qKuUoSzH7PSQKIFY1KhdgdO5LqFvuH7b_qYvMvWGgpslyAiqq96-H7SAq5eVXiCXs-PQk194LoxNTFJ',
+      '/src/assets/images/majoon_aziz_open_1796037933606.jpg',
+      '/src/assets/images/honey_saffron_closeup_1796038073989.jpg',
+      '/src/assets/images/botanical_herbs_mortar_1796038070356.jpg',
+    ],
     packSize: '200g Glass Jar',
     mizaj: 'Warm & Moist (Har Ratab)',
     dosage: '1 teaspoon morning and evening with warm milk.',
@@ -466,6 +556,12 @@ export const BESTSELLING_PRODUCTS: Product[] = [
     image:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuBjLnMLpUf1BOVCbeA-aGDUsLj5TvlXifk0dicvsNEVlvwgqsUH3pE_loKbZy4bnCcxIFtz19-rid-Pm4euLErqOgm4_qMidYSe_q0c-ja9U_WFkjZFUZaz7Au_E0UPD2uP_YLeXMBF_yT9GI4yfWJtONrQI3jNV2QWyH-ZKnPhFxd5M3GqmVw1r70Rs44uMUobK4s7TAenGJ7yJE6WO0_iKodTxDXE8KPoed4s',
     imageAlt: 'Jujubid Reri Relief 100g golden bottle',
+    gallery: [
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuBjLnMLpUf1BOVCbeA-aGDUsLj5TvlXifk0dicvsNEVlvwgqsUH3pE_loKbZy4bnCcxIFtz19-rid-Pm4euLErqOgm4_qMidYSe_q0c-ja9U_WFkjZFUZaz7Au_E0UPD2uP_YLeXMBF_yT9GI4yfWJtONrQI3jNV2QWyH-ZKnPhFxd5M3GqmVw1r70Rs44uMUobK4s7TAenGJ7yJE6WO0_iKodTxDXE8KPoed4s',
+      '/src/assets/images/jujubid_relief_jar_1796037931883.jpg',
+      '/src/assets/images/copper_distillate_arq_pour_1796038073600.jpg',
+      '/src/assets/images/amber_bottle_back_seal_1796038071981.jpg',
+    ],
     packSize: '100g Pack',
     mizaj: 'Cooling & Moist (Barid Ratab)',
     dosage: '1 teaspoon or 2 teaspoons mixed in room-temperature water before meals.',
@@ -488,6 +584,12 @@ export const BESTSELLING_PRODUCTS: Product[] = [
     image:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuANBtM234KCHSfklhrok8Q_fCHV8FPnbcCwmGjaZFc98FKs-ZRuRFONRbVnf1TR5QroXHFIN5hrGKhrDBjJ40jhdnd6ug8YzAvRcd--o7C4YSo8laT1jFxlCu34aG1JLW8XUDecDIIHVshYgtInp2077Db8mRFn4v9mq8ngHnfXMeMi1Zl4fuVliDUbvy44DyyOllO3fTsv-HGpJsigTpQoLddua5tik-IO2bxj',
     imageAlt: 'Aq-e-Kabiduler 200ml glass bottle',
+    gallery: [
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuANBtM234KCHSfklhrok8Q_fCHV8FPnbcCwmGjaZFc98FKs-ZRuRFONRbVnf1TR5QroXHFIN5hrGKhrDBjJ40jhdnd6ug8YzAvRcd--o7C4YSo8laT1jFxlCu34aG1JLW8XUDecDIIHVshYgtInp2077Db8mRFn4v9mq8ngHnfXMeMi1Zl4fuVliDUbvy44DyyOllO3fTsv-HGpJsigTpQoLddua5tik-IO2bxj',
+      '/src/assets/images/arq_kabiduler_bottle_1796037933272.jpg',
+      '/src/assets/images/copper_distillate_arq_pour_1796038073600.jpg',
+      '/src/assets/images/amber_bottle_back_seal_1796038071981.jpg',
+    ],
     packSize: '200ml Glass Bottle',
     mizaj: 'Cold & Moist (Barid Ratab)',
     dosage: '30ml diluted with equal fresh water twice daily before meals.',
@@ -507,9 +609,14 @@ export const BESTSELLING_PRODUCTS: Product[] = [
     discountPercent: 40,
     rating: 4.8,
     reviewsCount: 142,
-    image:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuBUzblBFtUy2InYBk25vWWQA2bVHE6kIUikIMfRaTd2sGNZpzEyuCKRONzdDTE6U5q98hbef1BIGWuAD7RN5UtcRwcghrpcAfxrMJoqbrsKAtT_YZybgdiMZBTvLqC2qceJBAWpODHFPeKgHC_Ks3eHz_LJzZKJnrGURrxzpJa998wsoIpsDzlbCljp705bxwYA554lwaxoFX4-5B_bEuSdm-OD6lBEg4ZK-kn0',
+    image: '/src/assets/images/qurs_masiget_tablets_1796037933038.jpg',
     imageAlt: 'Qurs-e-Masiget 50 Tabs jar with spoon',
+    gallery: [
+      '/src/assets/images/qurs_masiget_tablets_1796037933038.jpg',
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuBUzblBFtUy2InYBk25vWWQA2bVHE6kIUikIMfRaTd2sGNZpzEyuCKRONzdDTE6U5q98hbef1BIGWuAD7RN5UtcRwcghrpcAfxrMJoqbrsKAtT_YZybgdiMZBTvLqC2qceJBAWpODHFPeKgHC_Ks3eHz_LJzZKJnrGURrxzpJa998wsoIpsDzlbCljp705bxwYA554lwaxoFX4-5B_bEuSdm-OD6lBEg4ZK-kn0',
+      '/src/assets/images/herbal_oil_dropper_closeup_1796038072735.jpg',
+      '/src/assets/images/amber_bottle_back_seal_1796038071981.jpg',
+    ],
     packSize: '50 Tablets Jar',
     mizaj: 'Warm & Dry (Har Yabis)',
     dosage: '2 tablets twice daily after meals with warm water.',
@@ -529,9 +636,14 @@ export const BESTSELLING_PRODUCTS: Product[] = [
     discountPercent: 50,
     rating: 4.9,
     reviewsCount: 164,
-    image:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuDq_wTNQgFTHjd-pgwmoWP1sz9FimzeNPSGnMRXQFWdwdBJhhBsSdoUV2GrKx0tAVVe5UeSovhxMGHDVYpIeIJM9a2f_1eynqlqJRhIPpfdGAq43ebkNjGtBgZoAZB4K1r8dORYh5QZE1Ily15Jyb0YPf1O7D7f9ErkDzOrdx7yz7p06Elxhhvgv3vET-fdjAhB4W4JXyy6gyaY1Pt5AAFKi3aNYvt_IDwYPmQC',
+    image: '/src/assets/images/jazib_dilshaan_jar_1796038027405.jpg',
     imageAlt: 'Jazib-e-Dilshaan 100g herbal jar',
+    gallery: [
+      '/src/assets/images/jazib_dilshaan_jar_1796038027405.jpg',
+      '/src/assets/images/safoof_mughaliz_powder_1796037933739.jpg',
+      '/src/assets/images/botanical_herbs_mortar_1796038070356.jpg',
+      '/src/assets/images/unani_raw_roots_tray_1796038071365.jpg',
+    ],
     packSize: '100g Sealed Jar',
     mizaj: 'Balanced Warm',
     dosage: '1 teaspoon after dinner with warm milk.',
@@ -557,6 +669,12 @@ export const EXTRA_SPECIALTY_PRODUCTS: Product[] = [
     image:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuDRFThbdVsq92tJofEwnUWvZrmNi8dskQZNOhmIt3DS-xEJvprqlz0KXmkLBZ4vvKzJ4-TdLM4cOlLgtM9xYRDljv8nLtuR7krOnUSWjL95lE3prxTNB1_FFt8bEOHjBiusfePMU_ZaROxlM1YQw4LQNo77aLvbbhIjyJgvrBo0Yi6WIDwEO34RyRU16Hp8xSuAnTCRHxCSvBg8xZqqRGw8-EQODELOrUNvypm0',
     imageAlt: 'Roghan Suranjan Pain Oil amber bottle',
+    gallery: [
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuDRFThbdVsq92tJofEwnUWvZrmNi8dskQZNOhmIt3DS-xEJvprqlz0KXmkLBZ4vvKzJ4-TdLM4cOlLgtM9xYRDljv8nLtuR7krOnUSWjL95lE3prxTNB1_FFt8bEOHjBiusfePMU_ZaROxlM1YQw4LQNo77aLvbbhIjyJgvrBo0Yi6WIDwEO34RyRU16Hp8xSuAnTCRHxCSvBg8xZqqRGw8-EQODELOrUNvypm0',
+      '/src/assets/images/roghan_suranjan_oil_1796037933144.jpg',
+      '/src/assets/images/herbal_oil_dropper_closeup_1796038072735.jpg',
+      '/src/assets/images/amber_bottle_back_seal_1796038071981.jpg',
+    ],
     packSize: '120ml Bottle',
     mizaj: 'Warm & Dry (Har Yabis)',
     dosage: 'Massage gently onto stiff joints twice daily.',
@@ -576,9 +694,14 @@ export const EXTRA_SPECIALTY_PRODUCTS: Product[] = [
     discountPercent: 29,
     rating: 4.9,
     reviewsCount: 176,
-    image:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuDmXbkXLWbBpy1yee4f5alwmwacIkNfOoBXyc-LMeE18pJIYloNFEQpqYutoapwn3imW8T3kaPJ5z7HlwM6wlnSfRAHjqqebI4raXP63_KWdxn1fJs6T_qVH4YKQ_vWUPJAsU-M_yLhYVQRKPdJcn7lsQiAgwu-pu4gqWgq6Kog-jU-RwasCGYfAdVFTz3_66fmFURuihh88awRP6HPewVMuWMG_f3mpcEucDIg',
+    image: '/src/assets/images/jin_dantiyan_manjan_1796037933739.jpg',
     imageAlt: 'Jin Dantiyan Herbal Tooth Powder jar',
+    gallery: [
+      '/src/assets/images/jin_dantiyan_manjan_1796037933739.jpg',
+      '/src/assets/images/botanical_herbs_mortar_1796038070356.jpg',
+      '/src/assets/images/unani_raw_roots_tray_1796038071365.jpg',
+      '/src/assets/images/amber_bottle_back_seal_1796038071981.jpg',
+    ],
     packSize: '100g Shaker Jar',
     mizaj: 'Balanced Astringent',
     dosage: 'Brush or massage gums morning and night.',
@@ -599,9 +722,14 @@ export const UPCOMING_PRODUCTS: Product[] = [
     price: 1250,
     rating: 5.0,
     reviewsCount: 0,
-    image:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuBSK7840VM2ps9UKbJc3FZOoX4f0U8Qm8OLG03aGC2c67Uz6Ub8lZRDYaG2R7sqI1hPEkW0mTRqWQoZFL1AvAqQmqxzGaWksOj6vbYpMqn3A1gs6-XZjNeW8h7NPO6H3RNIGb5GM5wTQHm1eEqq5cBl9qKuUoSzH7PSQKIFY1KhdgdO5LqFvuH7b_qYvMvWGgpslyAiqq96-H7SAq5eVXiCXs-PQk194LoxNTFJ',
+    image: '/src/assets/images/upcoming_jawarish_jar_1796037955811.jpg',
     imageAlt: 'Jawarish Kamal & Murakkab herbal jar',
+    gallery: [
+      '/src/assets/images/upcoming_jawarish_jar_1796037955811.jpg',
+      '/src/assets/images/majoon_aziz_open_1796037933606.jpg',
+      '/src/assets/images/botanical_herbs_mortar_1796038070356.jpg',
+      '/src/assets/images/honey_saffron_closeup_1796038073989.jpg',
+    ],
     packSize: '200g Jar',
     mizaj: 'Warm & Balanced',
     dosage: '1 teaspoon after meals.',
@@ -620,9 +748,14 @@ export const UPCOMING_PRODUCTS: Product[] = [
     price: 980,
     rating: 5.0,
     reviewsCount: 0,
-    image:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuDdCAZ0f5xoWlRCz46s9oObTQvVHkywPjknRYmX5AQg6GM8PnQSgzmikYWhJkzWoHQYe43CEyW9kNiF3YAaWnA8aIwvkIqVPr0dRN7i7_oJp3miFwBo0tQp7bS8rd4Rsrhw6HdOUgA9cBLHzVoyDULyFXe-_xP7uohpkHJawfRsFaFeX5E871MllEgmrXM7Cu2inZrwN9mEJSpmWtinmTTEHjebNo-SfL8r8sZf',
-    imageAlt: 'Habb-e-Supar Control 60 Tabs white bottle',
+    image: '/src/assets/images/upcoming_habb_supar_1796038070290.jpg',
+    imageAlt: 'Habb-e-Supar Control 60 Tabs bottle',
+    gallery: [
+      '/src/assets/images/upcoming_habb_supar_1796038070290.jpg',
+      '/src/assets/images/qurs_masiget_tablets_1796037933038.jpg',
+      '/src/assets/images/refill_chirayta_bottle_1796037954726.jpg',
+      '/src/assets/images/amber_bottle_back_seal_1796038071981.jpg',
+    ],
     packSize: '60 Tablets Bottle',
     mizaj: 'Cold & Dry',
     dosage: '1 tablet twice daily before meals.',
@@ -641,9 +774,14 @@ export const UPCOMING_PRODUCTS: Product[] = [
     price: 1450,
     rating: 5.0,
     reviewsCount: 0,
-    image:
+    image: '/src/assets/images/upcoming_musaffi_bottle_1796037966949.jpg',
+    imageAlt: 'Rogni Musaffi-e-Khun 100ml bottle',
+    gallery: [
+      '/src/assets/images/upcoming_musaffi_bottle_1796037966949.jpg',
       'https://lh3.googleusercontent.com/aida-public/AB6AXuBrBq1vJy3JUwWdCwJmP77X-aPEeakPLcXL2pzC6okBKZkzeUZGJG5ua4IP2iqgXRKSoDOUggzNCRnFZBF_MB2l3uhEB4ovEytHvMj0OD9EoQXdJ1lB2LhndPwUR1RmDUhdQJ6t1xkRk3qxRokRFWs1QyDWJ5aaFkxuMqRAhTiZ31AG4XH2SQrkrSIXTXjG2LJVzOBCBzTXEMDtjebwjqnVvqCF2Fu56-dwlTht',
-    imageAlt: 'Rogni Musaffi-e-Khun 100ml jar',
+      '/src/assets/images/jujubid_relief_jar_1796037931883.jpg',
+      '/src/assets/images/refill_neem_bundle_1796037955099.jpg',
+    ],
     packSize: '100ml Sealed Jar',
     mizaj: 'Cooling Purifier',
     dosage: '1 teaspoon morning and evening with water.',
@@ -654,6 +792,36 @@ export const UPCOMING_PRODUCTS: Product[] = [
     launchDate: 'Launching June 2026',
   },
 ];
+
+export function resolveProductGallery(product: Product): ProductImageRecord[] {
+  if (product.galleryImages && product.galleryImages.length > 0) {
+    const sorted = [...product.galleryImages].sort((a, b) => {
+      if (a.isMain && !b.isMain) return -1;
+      if (!a.isMain && b.isMain) return 1;
+      return a.sortOrder - b.sortOrder;
+    });
+    return sorted.slice(0, 4);
+  }
+
+  const urls = Array.from(
+    new Set([product.image, ...(product.gallery ?? [])].filter(Boolean))
+  ).slice(0, 4);
+
+  const viewLabels = [
+    `${product.title} Primary Packaging`,
+    `${product.title} Detailed Angle`,
+    `${product.title} Key Botanical Ingredients`,
+    `${product.title} Quality & Preparation`,
+  ];
+
+  return urls.map((url, idx) => ({
+    imageUrl: url,
+    storagePath: null,
+    altText: idx === 0 ? product.imageAlt : viewLabels[idx] ?? product.title,
+    isMain: idx === 0,
+    sortOrder: idx,
+  }));
+}
 
 export const ALL_PRODUCTS: Product[] = [
   ...BESTSELLING_PRODUCTS,

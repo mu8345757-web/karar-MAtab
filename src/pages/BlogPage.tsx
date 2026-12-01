@@ -4,6 +4,7 @@ import { ALL_PRODUCTS, HIKMAT_ARTICLES } from '../data/catalog';
 import { Product } from '../types';
 
 interface BlogPageProps {
+  products?: Product[];
   initialArticleId?: string;
   onBackHome: () => void;
   onOpenProduct: (productId: string) => void;
@@ -11,6 +12,7 @@ interface BlogPageProps {
 }
 
 export const BlogPage: React.FC<BlogPageProps> = ({
+  products = ALL_PRODUCTS,
   initialArticleId,
   onBackHome,
   onOpenProduct,
@@ -155,7 +157,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {activeArticle.recommendedProductIds
-                .map((id) => ALL_PRODUCTS.find((p) => p.id === id))
+                .map((id) => products.find((p) => p.id === id))
                 .filter((p): p is Product => Boolean(p))
                 .map((prod) => (
                   <div

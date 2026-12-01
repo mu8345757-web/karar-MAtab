@@ -4,11 +4,13 @@ import { HERO_SLIDES } from '../data/catalog';
 import { ResilientImage } from './ResilientImage';
 
 interface HeroSectionProps {
+  language?: 'en' | 'ur';
   onShopDeals: () => void;
   onBookConsult: () => void;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
+  language = 'en',
   onShopDeals,
   onBookConsult,
 }) => {
@@ -24,6 +26,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   }, [isPaused]);
 
   const activeSlide = HERO_SLIDES[currentSlide];
+  const isUrdu = language === 'ur';
 
   return (
     <section
@@ -62,9 +65,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         <div className="lg:col-span-5 flex flex-col items-start gap-5 z-10">
           <div className="flex flex-wrap items-center gap-4 sm:gap-5">
             <h1 className="font-display-serif text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-white leading-[1.08] tracking-tight">
-              {activeSlide.titleLine1}
+              {isUrdu ? 'خالص یونانی جڑی بوٹیاں،' : activeSlide.titleLine1}
               <br />
-              {activeSlide.titleLine2}
+              {isUrdu ? 'مستند شفا' : activeSlide.titleLine2}
             </h1>
 
             {/* Scalloped Gold Discount Seal */}
@@ -100,14 +103,14 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               onClick={onShopDeals}
               className="px-4 sm:px-5 py-2.5 rounded-md bg-[#f6c431] hover:bg-[#ffdb66] text-[#101f16] text-xs sm:text-sm font-extrabold transition-colors shadow-sm whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
-              Shop Herbal Deals
+              {isUrdu ? 'ہربل ڈیلز دیکھیں' : 'Shop Herbal Deals'}
             </button>
             <button
               type="button"
               onClick={onBookConsult}
               className="px-4 sm:px-5 py-2.5 rounded-md bg-[#073a1d] hover:bg-[#0c562c] text-white border border-[#f6c431]/70 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c431]"
             >
-              Book Your Remedy Session
+              {isUrdu ? 'آج ہی علاج بک کریں' : 'Book Your Remedy Session'}
             </button>
           </div>
         </div>

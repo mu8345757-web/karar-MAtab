@@ -5,14 +5,20 @@ import { Product } from '../types';
 import { ResilientImage } from './ResilientImage';
 
 interface ProductCatalogSectionProps {
+  products?: Product[];
   onAddToCart: (product: Product) => void;
   onOpenProduct: (productId: string) => void;
 }
 
 export const ProductCatalogSection: React.FC<ProductCatalogSectionProps> = ({
+  products,
   onAddToCart,
   onOpenProduct,
 }) => {
+  const items = BESTSELLING_PRODUCTS.map(
+    (base) => products?.find((p) => p.id === base.id) ?? base
+  );
+
   return (
     <section id="all-products" className="w-full bg-white py-7 sm:py-8">
       <div className="max-w-6xl mx-auto px-4 sm:px-8 flex flex-col gap-5">
@@ -21,7 +27,7 @@ export const ProductCatalogSection: React.FC<ProductCatalogSectionProps> = ({
         </h2>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-          {BESTSELLING_PRODUCTS.map((product) => (
+          {items.map((product) => (
             <article
               key={product.id}
               className="bg-white rounded-xl p-2.5 border border-[#dce6de] shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-2"
@@ -30,7 +36,7 @@ export const ProductCatalogSection: React.FC<ProductCatalogSectionProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenProduct(product.id)}
-                  className="relative w-full h-28 rounded-lg overflow-hidden bg-[#f4f6f4] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b4a26]"
+                  className="relative w-full h-32 rounded-lg overflow-hidden bg-white border border-[#edf2ee] p-1.5 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b4a26]"
                 >
                   {product.discountPercent ? (
                     <span className="absolute top-1.5 left-1.5 z-10 bg-[#e12729] text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded tabular-nums">
@@ -40,7 +46,7 @@ export const ProductCatalogSection: React.FC<ProductCatalogSectionProps> = ({
                   <ResilientImage
                     src={product.image}
                     alt={product.imageAlt}
-                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
+                    className="w-full h-full object-contain hover:scale-105 transition-transform duration-200"
                     fallbackLabel={product.title}
                   />
                 </button>

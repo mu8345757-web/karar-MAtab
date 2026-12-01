@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Lock,
+  LogIn,
   MapPin,
   Minus,
   Plus,
   ShoppingCart,
   Trash2,
   Truck,
+  UserPlus,
 } from 'lucide-react';
 import { FormInput } from '../components/FormInput';
 import { PageBanner } from '../components/PageBanner';
@@ -15,15 +18,24 @@ import {
   submitOrderToSupabase,
   validatePhone,
 } from '../services/api';
-import { CartItem, CustomerAddress, OrderReceipt } from '../types';
+import {
+  CartItem,
+  CustomerAddress,
+  CustomerProfile,
+  OrderReceipt,
+} from '../types';
 
 interface CheckoutPageProps {
   items: CartItem[];
+  isSignedIn: boolean;
+  customerProfile?: CustomerProfile;
   defaultAddress?: CustomerAddress | null;
   onUpdateQuantity: (id: string, delta: number) => void;
   onRemoveItem: (id: string) => void;
   onClearCart: () => void;
   onOrderConfirmed: (receipt: OrderReceipt) => void;
+  onGoToSignup: () => void;
+  onGoToLogin: () => void;
   onBackHome: () => void;
 }
 
@@ -32,11 +44,15 @@ const STANDARD_DELIVERY_FEE = 200;
 
 export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   items,
+  isSignedIn,
+  customerProfile,
   defaultAddress,
   onUpdateQuantity,
   onRemoveItem,
   onClearCart,
   onOrderConfirmed,
+  onGoToSignup,
+  onGoToLogin,
   onBackHome,
 }) => {
   const [promoInput, setPromoInput] = useState('');
@@ -44,10 +60,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   const [promoMsg, setPromoMsg] = useState('');
 
   const [customerName, setCustomerName] = useState(
-    defaultAddress?.recipientName ?? ''
+    defaultAddress?.recipientName || customerProfile?.fullName || ''
   );
-  const [phone, setPhone] = useState(defaultAddress?.phone ?? '');
-  const [city, setCity] = useState(defaultAddress?.city ?? 'Lahore');
+  const [phone, setPhone] = useState(
+    defaultAddress?.phone || customerProfile?.phone || ''
+  );
+  const [city, setCity] = useState(
+    defaultAddress?.city || customerProfile?.city || 'Lahore'
+  );
   const [address, setAddress] = useState(defaultAddress?.streetAddress ?? '');
   const [paymentMethod, setPaymentMethod] = useState<
     'Cash on Delivery (COD)' | 'JazzCash' | 'EasyPaisa' | 'Card on Delivery'
@@ -59,6 +79,28 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
+
+  useEffect(() => {
+    if (!isSignedIn) return;
+    setCustomerName(
+      (prev) =>
+        prev ||
+        defaultAddress?.recipientName ||
+        customerProfile?.fullName ||
+        ''
+    );
+    setPhone(
+      (prev) => prev || defaultAddress?.phone || customerProfile?.phone || ''
+    );
+    if (defaultAddress?.city) {
+      setCity(defaultAddress.city);
+    } else if (customerProfile?.city) {
+      setCity(customerProfile.city);
+    }
+    if (defaultAddress?.streetAddress) {
+      setAddress((prev) => prev || defaultAddress.streetAddress);
+    }
+  }, [isSignedIn, defaultAddress, customerProfile]);
 
   const subtotal = items.reduce((s, it) => s + it.price * it.quantity, 0);
   const discount = promoApplied ? Math.round(subtotal * 0.1) : 0;
@@ -99,8 +141,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    setTouched({ customerName: true, phone: true, address: true });
     setFormError(null);
+
+    setTouched({ customerName: true, phone: true, address: true });
 
     if (nameError || phoneError || addressError) {
       setFormError('Please review the highlighted delivery fields.');
@@ -251,8 +294,35 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
               ))}
             </div>
 
-            {/* Right Delivery & Totals Form */}
+            {/* Right Delivery & Totals Form (Guest Checkout Supported) */}
             <div className="lg:col-span-5 rounded-2xl border border-[#dce6de] bg-[#f8faf8] p-5 sm:p-6 flex flex-col gap-4">
+              {!isSignedIn ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#dce6de] text-[11px]">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#e3f1e6] text-[#0b4a26] font-bold">
+                    <Lock className="w-3 h-3" />
+                    <span>Guest Checkout (No Account Needed)</span>
+                  </span>
+                  <div className="flex items-center gap-2 font-bold text-[#0b4a26]">
+                    <button
+                      type="button"
+                      onClick={onGoToLogin}
+                      className="inline-flex items-center gap-1 hover:underline"
+                    >
+                      <LogIn className="w-3 h-3" />
+                      <span>Sign In</span>
+                    </button>
+                    <span className="text-[#cbd5ce]">|</span>
+                    <button
+                      type="button"
+                      onClick={onGoToSignup}
+                      className="inline-flex items-center gap-1 hover:underline"
+                    >
+                      <UserPlus className="w-3 h-3" />
+                      <span>Sign Up</span>
+                    </button>
+                  </div>
+                </div>
+              ) : null}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-extrabold text-[#101f16]">
                   Delivery &amp; Payment Details

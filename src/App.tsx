@@ -1,11 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
+import { AdminProductGalleryManager } from './components/AdminProductGalleryManager';
 import { CategoryStrip } from './components/CategoryStrip';
 import { CustomBasketSection } from './components/CustomBasketSection';
 import { DealsSection } from './components/DealsSection';
+import { ExpressCheckoutModal } from './components/ExpressCheckoutModal';
+import { FlashSaleBanner } from './components/FlashSaleBanner';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
+import { PageBanner } from './components/PageBanner';
 import { ProductCatalogSection } from './components/ProductCatalogSection';
 import { TrustAndSaverSection } from './components/TrustAndSaverSection';
 import { UpcomingSection } from './components/UpcomingSection';
@@ -23,14 +27,19 @@ import { LoginPage } from './pages/LoginPage';
 import { OrderConfirmationPage } from './pages/OrderConfirmationPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { SignupPage } from './pages/SignupPage';
-import { supabase } from './lib/supabase';
+import { TrackOrderPage } from './pages/TrackOrderPage';
+import { getSupabaseClient } from './lib/supabase';
 import {
   addAddressToSupabase,
   deleteAddressFromSupabase,
+  deleteProductFromSupabase,
   fetchCustomerAccountData,
+  fetchProductGalleriesFromSupabase,
   saveCustomerProfileToSupabase,
+  saveProductToSupabase,
   setDefaultAddressInSupabase,
   signOutWithSupabase,
+  updateOrderStatusInSupabase,
 } from './services/api';
 import {
   AccountTab,
@@ -44,6 +53,7 @@ import {
   OrderReceipt,
   PageRoute,
   Product,
+  ProductImageRecord,
 } from './types';
 
 const STORAGE_KEYS = {
@@ -116,6 +126,10 @@ function routeToHash(route: PageRoute): string {
       return route.orderId
         ? `#/order-confirmation/${encodeURIComponent(route.orderId)}`
         : '#/order-confirmation';
+    case 'track-order':
+      return route.orderId
+        ? `#/track-order/${encodeURIComponent(route.orderId)}`
+        : '#/track-order';
     case 'login':
       return '#/login';
     case 'signup':
@@ -124,6 +138,8 @@ function routeToHash(route: PageRoute): string {
       return route.tab && route.tab !== 'profile'
         ? `#/account/${encodeURIComponent(route.tab)}`
         : '#/account';
+    case 'admin':
+      return '#/admin';
     case 'about':
       return '#/about';
     case 'contact':
@@ -179,16 +195,29 @@ function parseHashToRoute(hash: string): PageRoute {
       orderId: param ? decodeURIComponent(param) : undefined,
     };
   }
+  if (segment === 'track-order') {
+    return {
+      type: 'track-order',
+      orderId: param ? decodeURIComponent(param) : undefined,
+    };
+  }
   if (segment === 'login') return { type: 'login' };
   if (segment === 'signup') return { type: 'signup' };
   if (segment === 'account') {
-    const validTabs: AccountTab[] = ['profile', 'orders', 'addresses', 'password'];
+    const validTabs: AccountTab[] = [
+      'profile',
+      'orders',
+      'addresses',
+      'password',
+      'admin',
+    ];
     const parsedTab =
       param && validTabs.includes(param as AccountTab)
         ? (param as AccountTab)
         : 'profile';
     return { type: 'account', tab: parsedTab };
   }
+  if (segment === 'admin') return { type: 'admin' };
   if (segment === 'about') return { type: 'about' };
   if (segment === 'contact') return { type: 'contact' };
   if (segment === 'info' && param) {
@@ -204,6 +233,84 @@ export default function App() {
     parseHashToRoute(window.location.hash)
   );
   const [searchQuery, setSearchQuery] = useState('');
+  const [language, setLanguage] = useState<'en' | 'ur'>(() => {
+    try {
+      const saved = localStorage.getItem('karar_matab_lang_v1');
+      return saved === 'ur' ? 'ur' : 'en';
+    } catch {
+      return 'en';
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('karar_matab_lang_v1', language);
+    } catch {
+      // ignore
+    }
+  }, [language]);
+
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('karar_matab_dark_v1') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('karar_matab_dark_v1', String(isDarkMode));
+    } catch {
+      // ignore
+    }
+    if (route.type !== 'admin' && isDarkMode) {
+      document.documentElement.classList.add('km-dark');
+    } else {
+      document.documentElement.classList.remove('km-dark');
+    }
+  }, [isDarkMode, route.type]);
+
+  const [expressCheckoutItems, setExpressCheckoutItems] = useState<
+    CartItem[] | null
+  >(null);
+  const [catalogProducts, setCatalogProducts] = useState<Product[]>(() => {
+    try {
+      const raw = localStorage.getItem('karar_matab_custom_catalog_v2');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((p: Product) => {
+            const base = ALL_PRODUCTS.find((b) => b.id === p.id);
+            const orig = p.originalPrice || base?.originalPrice;
+            const price = p.price || base?.price || 1000;
+            const discount =
+              orig && orig > price
+                ? Math.round(((orig - price) / orig) * 100)
+                : p.discountPercent || base?.discountPercent;
+            return {
+              ...p,
+              originalPrice: orig && orig > price ? orig : p.originalPrice,
+              discountPercent: discount,
+            };
+          });
+        }
+      }
+    } catch {
+      // fallback
+    }
+    return ALL_PRODUCTS;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        'karar_matab_custom_catalog_v2',
+        JSON.stringify(catalogProducts)
+      );
+    } catch {
+      // ignore
+    }
+  }, [catalogProducts]);
 
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
@@ -251,6 +358,10 @@ export default function App() {
   });
 
   const [authUserId, setAuthUserId] = useState<string | null>(null);
+  const [pendingCheckoutAfterAuth, setPendingCheckoutAfterAuth] =
+    useState(false);
+
+  const isAuthenticated = Boolean(profile.isSignedIn && authUserId);
 
   const [toast, setToast] = useState<{
     title: string;
@@ -260,10 +371,12 @@ export default function App() {
   const toastTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!supabase) return;
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
 
     const hydrateUserData = async (uid: string, fallbackEmail?: string) => {
       const data = await fetchCustomerAccountData(uid);
+      if (!active) return;
       if (data.profile) {
         setProfile(data.profile);
       } else if (fallbackEmail) {
@@ -275,32 +388,76 @@ export default function App() {
       }
       setAddresses(data.addresses);
       if (data.orders.length > 0) {
-        setOrders(data.orders);
+        setOrders((prev) => {
+          const map = new Map<string, OrderReceipt>();
+          prev.forEach((o) => map.set(o.orderId, o));
+          data.orders.forEach((o) => map.set(o.orderId, o));
+          return Array.from(map.values());
+        });
       }
     };
 
-    supabase.auth.getSession().then(({ data }) => {
-      const user = data.session?.user;
-      if (user) {
-        setAuthUserId(user.id);
-        void hydrateUserData(user.id, user.email ?? undefined);
-      }
-    });
+    void getSupabaseClient().then((client) => {
+      if (!client || !active) return;
 
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        const user = session?.user;
+      void client.auth.getSession().then(({ data }) => {
+        if (!active) return;
+        const user = data.session?.user;
         if (user) {
           setAuthUserId(user.id);
           void hydrateUserData(user.id, user.email ?? undefined);
         } else {
           setAuthUserId(null);
+          setProfile((prev) =>
+            prev.isSignedIn ? { ...prev, isSignedIn: false } : prev
+          );
         }
-      }
-    );
+      });
+
+      const { data: listener } = client.auth.onAuthStateChange(
+        (_event, session) => {
+          if (!active) return;
+          const user = session?.user;
+          if (user) {
+            setAuthUserId(user.id);
+            void hydrateUserData(user.id, user.email ?? undefined);
+          } else {
+            setAuthUserId(null);
+            setProfile((prev) =>
+              prev.isSignedIn ? { ...prev, isSignedIn: false } : prev
+            );
+          }
+        }
+      );
+
+      unsubscribe = () => listener.subscription.unsubscribe();
+    });
+
+    void fetchProductGalleriesFromSupabase().then((remoteMap) => {
+      if (!active || Object.keys(remoteMap).length === 0) return;
+      setCatalogProducts((prev) =>
+        prev.map((prod) => {
+          const remote = remoteMap[prod.id];
+          if (!remote || remote.images.length === 0) return prod;
+          const mainRec =
+            remote.images.find((r) => r.isMain) ?? remote.images[0];
+          return {
+            ...prod,
+            image: remote.mainUrl || mainRec.imageUrl || prod.image,
+            imageAlt: mainRec.altText || prod.imageAlt,
+            gallery: remote.images.map((r) => r.imageUrl),
+            galleryImages: remote.images.map((r, idx) => ({
+              ...r,
+              altText: r.altText || `${prod.title} View ${idx + 1}`,
+            })),
+          };
+        })
+      );
+    });
 
     return () => {
-      listener.subscription.unsubscribe();
+      active = false;
+      unsubscribe?.();
     };
   }, []);
 
@@ -482,8 +639,174 @@ export default function App() {
 
   const currentProduct =
     route.type === 'product'
-      ? ALL_PRODUCTS.find((p) => p.id === route.productId) ?? ALL_PRODUCTS[0]
+      ? catalogProducts.find((p) => p.id === route.productId) ??
+        catalogProducts[0]
       : null;
+
+  const handleSaveProductGallery = (
+    productId: string,
+    savedImages: ProductImageRecord[]
+  ) => {
+    const mainImg =
+      savedImages.find((img) => img.isMain) ?? savedImages[0];
+    setCatalogProducts((prev) =>
+      prev.map((prod) =>
+        prod.id === productId
+          ? {
+              ...prod,
+              image: mainImg?.imageUrl ?? prod.image,
+              imageAlt: mainImg?.altText || prod.imageAlt,
+              gallery: savedImages.map((img) => img.imageUrl),
+              galleryImages: savedImages,
+            }
+          : prod
+      )
+    );
+    showToast(
+      'Gallery Published',
+      'Updated product photos across Karar Matab storefront'
+    );
+  };
+
+  const handleUpdateProduct = async (updated: Product) => {
+    setCatalogProducts((prev) =>
+      prev.map((p) => (p.id === updated.id ? updated : p))
+    );
+    showToast('Catalog Updated', `${updated.title} saved to live storefront`);
+    await saveProductToSupabase(updated);
+  };
+
+  const handleAddNewProduct = async (newProd: Product) => {
+    setCatalogProducts((prev) => [newProd, ...prev]);
+    showToast('Product Created', `${newProd.title} published to live catalog`);
+    await saveProductToSupabase(newProd);
+  };
+
+  const handleDeleteProduct = async (productId: string) => {
+    setCatalogProducts((prev) => {
+      const remaining = prev.filter((p) => p.id !== productId);
+      try {
+        localStorage.setItem(
+          'karar_matab_custom_catalog_v2',
+          JSON.stringify(remaining)
+        );
+      } catch {
+        // ignore
+      }
+      return remaining;
+    });
+    showToast('Product Removed', 'Removed from store catalog and live website');
+    await deleteProductFromSupabase(productId);
+  };
+
+  const handleRefreshSale = async () => {
+    const refreshed = ALL_PRODUCTS.map((base) => {
+      const existing = catalogProducts.find((p) => p.id === base.id);
+      const origPrice = existing?.originalPrice || base.originalPrice;
+      const price = existing?.price || base.price;
+      const discount =
+        origPrice && origPrice > price
+          ? Math.round(((origPrice - price) / origPrice) * 100)
+          : existing?.discountPercent || base.discountPercent;
+
+      if (!existing) {
+        return {
+          ...base,
+          price,
+          originalPrice: origPrice && origPrice > price ? origPrice : undefined,
+          discountPercent: discount,
+        };
+      }
+
+      return {
+        ...base,
+        image: existing.image || base.image,
+        imageAlt: existing.imageAlt || base.imageAlt,
+        gallery: existing.gallery || base.gallery,
+        galleryImages: existing.galleryImages || base.galleryImages,
+        stockStatus: existing.stockStatus || base.stockStatus,
+        stockCount: existing.stockCount || base.stockCount,
+        price,
+        originalPrice: origPrice && origPrice > price ? origPrice : undefined,
+        discountPercent: discount,
+      };
+    });
+
+    const customNewProducts = catalogProducts.filter(
+      (p) => !ALL_PRODUCTS.some((base) => base.id === p.id)
+    );
+
+    const fullCatalog = [...customNewProducts, ...refreshed];
+    setCatalogProducts(fullCatalog);
+
+    try {
+      localStorage.setItem(
+        'karar_matab_custom_catalog_v2',
+        JSON.stringify(fullCatalog)
+      );
+    } catch {
+      // ignore
+    }
+
+    try {
+      const remoteMap = await fetchProductGalleriesFromSupabase();
+      if (Object.keys(remoteMap).length > 0) {
+        setCatalogProducts((prev) =>
+          prev.map((prod) => {
+            const remote = remoteMap[prod.id];
+            if (!remote || remote.images.length === 0) return prod;
+            const mainRec =
+              remote.images.find((r) => r.isMain) ?? remote.images[0];
+            return {
+              ...prod,
+              image: remote.mainUrl || mainRec.imageUrl || prod.image,
+              imageAlt: mainRec.altText || prod.imageAlt,
+              gallery: remote.images.map((r) => r.imageUrl),
+              galleryImages: remote.images.map((r, idx) => ({
+                ...r,
+                altText: r.altText || `${prod.title} View ${idx + 1}`,
+              })),
+            };
+          })
+        );
+      }
+    } catch {
+      // ignore
+    }
+
+    showToast(
+      'Sale & Catalog Refreshed!',
+      'Active discounts, promotional deals, and store pricing updated'
+    );
+  };
+
+  const handleUpdateOrderStatus = async (
+    orderId: string,
+    status?: OrderReceipt['status']
+  ) => {
+    const finalStatus = status || 'processing';
+    setOrders((prev) => {
+      const updated = prev.map((o) =>
+        o.orderId === orderId ? { ...o, status: finalStatus } : o
+      );
+      try {
+        localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(updated));
+      } catch {
+        // ignore
+      }
+      return updated;
+    });
+    showToast('Order Status Updated', `Order #${orderId} marked as ${finalStatus}`);
+    await updateOrderStatusInSupabase(orderId, finalStatus);
+  };
+
+  const handleRefreshProfileRole = async () => {
+    if (!authUserId) return;
+    const data = await fetchCustomerAccountData(authUserId);
+    if (data.profile) {
+      setProfile(data.profile);
+    }
+  };
 
   const defaultAddress =
     addresses.find((a) => a.isDefault) ?? addresses[0] ?? null;
@@ -547,35 +870,45 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#101f16]">
-      <Header
-        activeNav={activeNavForHeader}
-        onSelectNav={handleSelectNav}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onSubmitSearch={(query) => {
-          navigate({
-            type: 'category',
-            category: 'All',
-            title: query.trim()
-              ? `Search Results for "${query.trim()}"`
-              : 'All Herbal Remedies',
-            subtitle: 'Matching classical Unani formulations',
-          });
-        }}
-        onOpenProduct={handleOpenProduct}
-        cartCount={cartCount}
-        onOpenCartPage={() => navigate({ type: 'checkout' })}
-        onOpenConsultPage={() => navigate({ type: 'consultation' })}
-        isSignedIn={profile.isSignedIn}
-        customerName={profile.fullName}
-        onOpenLogin={() => navigate({ type: 'login' })}
-        onOpenAccount={() => navigate({ type: 'account', tab: 'profile' })}
-      />
+      {route.type !== 'admin' ? (
+        <Header
+          products={catalogProducts}
+          activeNav={activeNavForHeader}
+          onSelectNav={handleSelectNav}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onSubmitSearch={(query) => {
+            navigate({
+              type: 'category',
+              category: 'All',
+              title: query.trim()
+                ? `Search Results for "${query.trim()}"`
+                : 'All Herbal Remedies',
+              subtitle: 'Matching classical Unani formulations',
+            });
+          }}
+          onOpenProduct={handleOpenProduct}
+          cartCount={cartCount}
+          onOpenCartPage={() => navigate({ type: 'checkout' })}
+          onOpenConsultPage={() => navigate({ type: 'consultation' })}
+          isSignedIn={isAuthenticated}
+          customerName={profile.fullName}
+          onOpenLogin={() => navigate({ type: 'login' })}
+          onOpenAccount={() => navigate({ type: 'account', tab: 'profile' })}
+          language={language}
+          onChangeLanguage={setLanguage}
+          onOpenTrackOrders={() => navigate({ type: 'track-order' })}
+          onOpenCustomerCare={() => navigate({ type: 'contact' })}
+          isDarkMode={isDarkMode}
+          onToggleDarkMode={() => setIsDarkMode((prev) => !prev)}
+        />
+      ) : null}
 
       <main className="w-full flex-1 flex flex-col">
         {route.type === 'home' ? (
           <>
             <HeroSection
+              language={language}
               onShopDeals={() => {
                 const el = document.getElementById('deals-section');
                 if (el) el.scrollIntoView({ behavior: 'smooth' });
@@ -584,11 +917,24 @@ export default function App() {
             />
 
             <CategoryStrip
+              language={language}
               activeCategory="All"
               onSelectCategory={handleSelectCategory}
             />
 
-            <DealsSection onOpenProduct={handleOpenProduct} />
+            <FlashSaleBanner
+              language={language}
+              onGrabDeals={() => {
+                const el = document.getElementById('deals-section');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }}
+            />
+
+            <DealsSection
+              language={language}
+              products={catalogProducts}
+              onOpenProduct={handleOpenProduct}
+            />
 
             <CustomBasketSection
               onCustomizeBasket={(basket: BasketPackage) =>
@@ -596,9 +942,13 @@ export default function App() {
               }
             />
 
-            <TrustAndSaverSection onOpenProduct={handleOpenProduct} />
+            <TrustAndSaverSection
+              products={catalogProducts}
+              onOpenProduct={handleOpenProduct}
+            />
 
             <ProductCatalogSection
+              products={catalogProducts}
               onAddToCart={(prod) =>
                 addToCart({
                   id: prod.id,
@@ -613,6 +963,7 @@ export default function App() {
             />
 
             <UpcomingSection
+              products={catalogProducts}
               notifiedIds={notifiedIds}
               onOpenProduct={handleOpenProduct}
             />
@@ -620,6 +971,7 @@ export default function App() {
         ) : route.type === 'product' && currentProduct ? (
           <ProductDetailPage
             product={currentProduct}
+            allProducts={catalogProducts}
             isNotified={notifiedIds.includes(currentProduct.id)}
             onToggleNotify={handleToggleNotify}
             onBackHome={() => navigate({ type: 'home' })}
@@ -639,22 +991,22 @@ export default function App() {
               )
             }
             onBuyNow={(prod, qty) => {
-              addToCart(
-                {
-                  id: prod.id,
-                  title: `${prod.title} ${prod.subtitle}`,
-                  price: prod.price,
-                  originalPrice: prod.originalPrice,
-                  image: prod.image,
-                  packSize: prod.packSize,
-                },
-                qty
-              );
-              navigate({ type: 'checkout' });
+              const expressItem: CartItem = {
+                id: prod.id,
+                title: `${prod.title} ${prod.subtitle}`,
+                price: prod.price,
+                originalPrice: prod.originalPrice,
+                image: prod.image,
+                packSize: prod.packSize,
+                quantity: qty,
+              };
+              setExpressCheckoutItems([expressItem]);
             }}
+            onOrderWhatsApp={() => navigate({ type: 'consultation' })}
           />
         ) : route.type === 'category' ? (
           <CategoryCollectionPage
+            allProducts={catalogProducts}
             title={route.title}
             subtitle={route.subtitle}
             activeCategory={route.category}
@@ -679,19 +1031,22 @@ export default function App() {
             initialBasketId={route.basketId}
             onBackHome={() => navigate({ type: 'home' })}
             onAddBasketToCart={(title, price, itemsList, image) => {
-              addToCart({
+              const basketItem: CartItem = {
                 id: `basket-${title.toLowerCase().replace(/\s+/g, '-')}`,
                 title,
                 price,
                 originalPrice: 5700,
                 image,
                 packSize: itemsList.join(' + '),
-              });
-              navigate({ type: 'checkout' });
+                quantity: 1,
+              };
+              addToCart(basketItem);
+              setExpressCheckoutItems([basketItem]);
             }}
           />
         ) : route.type === 'blog' ? (
           <BlogPage
+            products={catalogProducts}
             initialArticleId={route.articleId}
             onBackHome={() => navigate({ type: 'home' })}
             onOpenProduct={handleOpenProduct}
@@ -714,6 +1069,8 @@ export default function App() {
         ) : route.type === 'checkout' ? (
           <CheckoutPage
             items={cart}
+            isSignedIn={isAuthenticated}
+            customerProfile={profile}
             defaultAddress={defaultAddress}
             onUpdateQuantity={updateCartQuantity}
             onRemoveItem={removeCartItem}
@@ -732,10 +1089,18 @@ export default function App() {
                 return updated;
               });
               showToast(
-                `Order Summary #${receipt.orderId}`,
-                'Order details ready for backend dispatch integration'
+                `Order Confirmed #${receipt.orderId}`,
+                'Saved to your Karar Matab account orders'
               );
               navigate({ type: 'order-confirmation', orderId: receipt.orderId });
+            }}
+            onGoToSignup={() => {
+              setPendingCheckoutAfterAuth(true);
+              navigate({ type: 'signup' });
+            }}
+            onGoToLogin={() => {
+              setPendingCheckoutAfterAuth(true);
+              navigate({ type: 'login' });
             }}
             onBackHome={() => navigate({ type: 'home' })}
           />
@@ -746,37 +1111,88 @@ export default function App() {
             onOpenAccountOrders={() =>
               navigate({ type: 'account', tab: 'orders' })
             }
+            onTrackOrder={(orderId) =>
+              navigate({ type: 'track-order', orderId })
+            }
             onGoToCheckout={() => navigate({ type: 'checkout' })}
+          />
+        ) : route.type === 'track-order' ? (
+          <TrackOrderPage
+            initialOrderId={route.orderId}
+            orders={orders}
+            onBackHome={() => navigate({ type: 'home' })}
+            onShopMore={() => navigate({ type: 'home' })}
           />
         ) : route.type === 'login' ? (
           <LoginPage
+            pendingCheckout={pendingCheckoutAfterAuth}
             onBackHome={() => navigate({ type: 'home' })}
             onGoToSignup={() => navigate({ type: 'signup' })}
             onGoToAccount={() => navigate({ type: 'account', tab: 'profile' })}
-            onAuthValidated={(email) => {
+            onGoToCheckout={() => {
+              setPendingCheckoutAfterAuth(false);
+              navigate({ type: 'checkout' });
+            }}
+            onAuthValidated={({ email, userId }) => {
+              if (userId) setAuthUserId(userId);
               setProfile((prev) => ({
                 ...prev,
                 email,
                 isSignedIn: true,
               }));
-              showToast('Signed In', `Welcome back, ${email}`);
+              showToast(
+                'Signed In',
+                pendingCheckoutAfterAuth
+                  ? 'Returning to your Checkout...'
+                  : `Welcome back, ${email}`
+              );
             }}
           />
         ) : route.type === 'signup' ? (
           <SignupPage
+            pendingCheckout={pendingCheckoutAfterAuth}
             onBackHome={() => navigate({ type: 'home' })}
             onGoToLogin={() => navigate({ type: 'login' })}
             onGoToPolicies={() => navigate({ type: 'info', topic: 'policies' })}
             onGoToAccount={() => navigate({ type: 'account', tab: 'profile' })}
-            onSignupValidated={({ fullName, email, phone }) => {
+            onGoToCheckout={() => {
+              setPendingCheckoutAfterAuth(false);
+              navigate({ type: 'checkout' });
+            }}
+            onSignupValidated={({
+              fullName,
+              email,
+              phone,
+              userId,
+              hasSession,
+            }) => {
+              if (userId && hasSession) {
+                setAuthUserId(userId);
+              }
               setProfile((prev) => ({
                 ...prev,
                 fullName,
                 email,
                 phone,
-                isSignedIn: true,
+                isSignedIn: hasSession,
               }));
-              showToast('Account Created', `Welcome, ${fullName}`);
+              if (hasSession) {
+                showToast(
+                  'Account Created',
+                  pendingCheckoutAfterAuth
+                    ? 'Continuing to Checkout...'
+                    : `Welcome, ${fullName}`
+                );
+                if (pendingCheckoutAfterAuth) {
+                  setPendingCheckoutAfterAuth(false);
+                  navigate({ type: 'checkout' });
+                }
+              } else {
+                showToast(
+                  'Verify Your Email',
+                  `Confirmation link sent to ${email}`
+                );
+              }
             }}
           />
         ) : route.type === 'account' ? (
@@ -785,6 +1201,7 @@ export default function App() {
             profile={profile}
             addresses={addresses}
             orders={orders}
+            products={catalogProducts}
             onUpdateProfile={async (next) => {
               setProfile(next);
               if (authUserId) {
@@ -798,6 +1215,14 @@ export default function App() {
             onOpenOrderConfirmation={(orderId) =>
               navigate({ type: 'order-confirmation', orderId })
             }
+            onAdminClaimed={handleRefreshProfileRole}
+            onSaveProductGallery={handleSaveProductGallery}
+            onUpdateProduct={handleUpdateProduct}
+            onAddNewProduct={handleAddNewProduct}
+            onDeleteProduct={handleDeleteProduct}
+            onUpdateOrderStatus={handleUpdateOrderStatus}
+            onRefreshSale={handleRefreshSale}
+            onOpenAdmin={() => navigate({ type: 'admin' })}
             onSignOut={async () => {
               await signOutWithSupabase();
               setAuthUserId(null);
@@ -807,6 +1232,49 @@ export default function App() {
             }}
             onGoToLogin={() => navigate({ type: 'login' })}
             onBackHome={() => navigate({ type: 'home' })}
+          />
+        ) : route.type === 'admin' ? (
+          <AdminProductGalleryManager
+            profile={profile}
+            products={catalogProducts}
+            orders={orders}
+            onGoToLogin={() => navigate({ type: 'login' })}
+            onAdminClaimed={handleRefreshProfileRole}
+            onSaveProductGallery={handleSaveProductGallery}
+            onUpdateProduct={handleUpdateProduct}
+            onAddNewProduct={handleAddNewProduct}
+            onDeleteProduct={handleDeleteProduct}
+            onUpdateOrderStatus={handleUpdateOrderStatus}
+            onMergeRemoteOrders={(remoteOrders) => {
+              setOrders((prev) => {
+                const map = new Map<string, OrderReceipt>();
+                prev.forEach((o) => map.set(o.orderId, o));
+                remoteOrders.forEach((o) => {
+                  const existing = map.get(o.orderId);
+                  map.set(
+                    o.orderId,
+                    existing
+                      ? {
+                          ...o,
+                          items: o.items.length > 0 ? o.items : existing.items,
+                        }
+                      : o
+                  );
+                });
+                const merged = Array.from(map.values());
+                try {
+                  localStorage.setItem(
+                    STORAGE_KEYS.ORDERS,
+                    JSON.stringify(merged)
+                  );
+                } catch {
+                  // ignore
+                }
+                return merged;
+              });
+            }}
+            onRefreshSale={handleRefreshSale}
+            onBackToWebsite={() => navigate({ type: 'home' })}
           />
         ) : route.type === 'about' ? (
           <AboutPage
@@ -829,14 +1297,69 @@ export default function App() {
         ) : null}
       </main>
 
-      <Footer
-        onSelectNav={handleSelectNav}
-        onSelectCategory={handleSelectCategory}
-        onOpenInfoPage={(topic) => navigate({ type: 'info', topic })}
-        onOpenAbout={() => navigate({ type: 'about' })}
-        onOpenContact={() => navigate({ type: 'contact' })}
-        onOpenAccount={() => navigate({ type: 'account', tab: 'profile' })}
-        onOpenLogin={() => navigate({ type: 'login' })}
+      {route.type !== 'admin' ? (
+        <Footer
+          onSelectNav={handleSelectNav}
+          onSelectCategory={handleSelectCategory}
+          onOpenInfoPage={(topic) => navigate({ type: 'info', topic })}
+          onOpenAbout={() => navigate({ type: 'about' })}
+          onOpenContact={() => navigate({ type: 'contact' })}
+          onOpenAccount={() => navigate({ type: 'account', tab: 'profile' })}
+          onOpenLogin={() => navigate({ type: 'login' })}
+          onOpenAdmin={() => navigate({ type: 'admin' })}
+        />
+      ) : null}
+
+      {/* Express 3-Step Guest Checkout Modal */}
+      <ExpressCheckoutModal
+        isOpen={Boolean(expressCheckoutItems && expressCheckoutItems.length > 0)}
+        items={expressCheckoutItems ?? []}
+        isSignedIn={isAuthenticated}
+        customerProfile={profile}
+        defaultAddress={defaultAddress}
+        onClose={() => setExpressCheckoutItems(null)}
+        onBackToCart={() => {
+          if (expressCheckoutItems && expressCheckoutItems.length > 0) {
+            expressCheckoutItems.forEach((it) =>
+              addToCart(
+                {
+                  id: it.id,
+                  title: it.title,
+                  price: it.price,
+                  originalPrice: it.originalPrice,
+                  image: it.image,
+                  packSize: it.packSize,
+                },
+                it.quantity
+              )
+            );
+          }
+          setExpressCheckoutItems(null);
+          navigate({ type: 'checkout' });
+        }}
+        onOrderConfirmed={(receipt) => {
+          setOrders((prev) => {
+            const updated = [receipt, ...prev];
+            try {
+              localStorage.setItem(
+                STORAGE_KEYS.ORDERS,
+                JSON.stringify(updated)
+              );
+            } catch {
+              // ignore
+            }
+            return updated;
+          });
+          showToast(
+            `Order #${receipt.orderId} placed successfully!`,
+            'Confirmation saved · Dispatch queued'
+          );
+        }}
+        onTrackOrder={(orderId) => {
+          const targetId = orderId || orders[0]?.orderId;
+          setExpressCheckoutItems(null);
+          navigate({ type: 'track-order', orderId: targetId });
+        }}
       />
 
       {/* Toast Notification */}

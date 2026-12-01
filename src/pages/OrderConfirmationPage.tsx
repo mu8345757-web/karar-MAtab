@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import {
+  Check,
   CheckCircle2,
+  Copy,
   CreditCard,
   MapPin,
   PackageCheck,
@@ -16,6 +18,7 @@ interface OrderConfirmationPageProps {
   order: OrderReceipt | null;
   onBackHome: () => void;
   onOpenAccountOrders: () => void;
+  onTrackOrder?: (orderId: string) => void;
   onGoToCheckout: () => void;
 }
 
@@ -23,8 +26,11 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
   order,
   onBackHome,
   onOpenAccountOrders,
+  onTrackOrder,
   onGoToCheckout,
 }) => {
+  const [copiedId, setCopiedId] = React.useState(false);
+
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [order?.orderId]);
@@ -83,24 +89,63 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#0b4a26]">
                     Order Confirmation · {order.status ?? 'Awaiting Confirmation'}
                   </span>
-                  <h2 className="font-display-serif text-xl sm:text-2xl font-extrabold text-[#101f16] mt-0.5 tabular-nums">
-                    Order #{order.orderId}
-                  </h2>
+                  <div className="flex flex-wrap items-center gap-2.5 mt-0.5">
+                    <h2 className="font-display-serif text-xl sm:text-2xl font-extrabold text-[#101f16] tabular-nums">
+                      Order #{order.orderId}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(order.orderId);
+                        } catch {
+                          // ignore
+                        }
+                        setCopiedId(true);
+                        setTimeout(() => setCopiedId(false), 2500);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#0b4a26] hover:bg-[#08381c] text-white text-[11px] font-extrabold transition-colors"
+                    >
+                      {copiedId ? (
+                        <>
+                          <Check className="w-3 h-3 text-[#f6c431]" />
+                          <span>ID Copied!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          <span>Copy ID</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                   <p className="text-xs sm:text-sm text-[#404942] mt-1">
-                    Placed on <strong>{order.createdAt}</strong> for{' '}
-                    <strong>{order.customerName}</strong>. Our Dawakhana dispatch desk reviews COD &amp; digital orders prior to courier handover.
+                    Save or copy your Order ID (<strong>{order.orderId}</strong>) to track packing and COD dispatch anytime. Placed on <strong>{order.createdAt}</strong> for{' '}
+                    <strong>{order.customerName}</strong>.
                   </p>
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-white border border-[#cbd5ce] hover:border-[#0b4a26] text-xs font-bold text-[#101f16] shrink-0 w-fit"
-              >
-                <Printer className="w-4 h-4 text-[#0b4a26]" />
-                <span>Print Summary</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {onTrackOrder ? (
+                  <button
+                    type="button"
+                    onClick={() => onTrackOrder(order.orderId)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs font-bold"
+                  >
+                    <Truck className="w-4 h-4" />
+                    <span>Track Order</span>
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-white border border-[#cbd5ce] hover:border-[#0b4a26] text-xs font-bold text-[#101f16] w-fit"
+                >
+                  <Printer className="w-4 h-4 text-[#0b4a26]" />
+                  <span>Print Summary</span>
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

@@ -16,16 +16,20 @@ import {
 } from '../services/api';
 
 interface LoginPageProps {
+  pendingCheckout?: boolean;
   onBackHome: () => void;
   onGoToSignup: () => void;
   onGoToAccount: () => void;
-  onAuthValidated: (email: string) => void;
+  onGoToCheckout?: () => void;
+  onAuthValidated: (data: { email: string; userId: string | null }) => void;
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({
+  pendingCheckout = false,
   onBackHome,
   onGoToSignup,
   onGoToAccount,
+  onGoToCheckout,
   onAuthValidated,
 }) => {
   const [email, setEmail] = useState('');
@@ -75,9 +79,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         setSubmittedError(result.error);
         return;
       }
-      onAuthValidated(result.email);
+      onAuthValidated({ email: result.email, userId: result.userId });
       if (result.mode === 'supabase') {
-        onGoToAccount();
+        if (pendingCheckout && onGoToCheckout) {
+          onGoToCheckout();
+        } else {
+          onGoToAccount();
+        }
         return;
       }
       setValidatedPreview({ email: result.email });
@@ -181,6 +189,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               </div>
             ) : (
               <>
+                {pendingCheckout ? (
+                  <div className="rounded-xl bg-[#f3edd6] border border-[#e5dcb8] px-4 py-3 text-xs font-semibold text-[#101f16]">
+                    Sign in to your account to complete your order in Checkout.
+                  </div>
+                ) : null}
                 <div>
                   <h2 className="text-xl sm:text-2xl font-extrabold text-[#101f16]">
                     Sign In to Your Account

@@ -16,22 +16,28 @@ import {
 } from '../services/api';
 
 interface SignupPageProps {
+  pendingCheckout?: boolean;
   onBackHome: () => void;
   onGoToLogin: () => void;
   onGoToPolicies: () => void;
   onGoToAccount: () => void;
+  onGoToCheckout?: () => void;
   onSignupValidated: (data: {
     fullName: string;
     email: string;
     phone: string;
+    userId: string | null;
+    hasSession: boolean;
   }) => void;
 }
 
 export const SignupPage: React.FC<SignupPageProps> = ({
+  pendingCheckout = false,
   onBackHome,
   onGoToLogin,
   onGoToPolicies,
   onGoToAccount,
+  onGoToCheckout,
   onSignupValidated,
 }) => {
   const [fullName, setFullName] = useState('');
@@ -109,10 +115,14 @@ export const SignupPage: React.FC<SignupPageProps> = ({
         return;
       }
 
+      const hasSession = Boolean(res.userId && !res.needsEmailConfirmation);
+
       onSignupValidated({
         fullName: fullName.trim(),
         email: email.trim(),
         phone: phone.trim(),
+        userId: res.userId,
+        hasSession,
       });
 
       setValidatedSummary({
@@ -207,25 +217,50 @@ export const SignupPage: React.FC<SignupPageProps> = ({
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    onClick={onGoToAccount}
-                    className="px-5 py-2.5 rounded-lg bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5"
-                  >
-                    <span>View Customer Account</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
+                  {!validatedSummary.needsEmailConfirmation && onGoToCheckout ? (
+                    <button
+                      type="button"
+                      onClick={onGoToCheckout}
+                      className="px-5 py-2.5 rounded-lg bg-[#f6c431] hover:bg-[#ffdb66] text-[#101f16] text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5"
+                    >
+                      <span>Continue to Checkout</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  ) : null}
+                  {!validatedSummary.needsEmailConfirmation ? (
+                    <button
+                      type="button"
+                      onClick={onGoToAccount}
+                      className="px-5 py-2.5 rounded-lg bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5"
+                    >
+                      <span>View Customer Account</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     onClick={onGoToLogin}
-                    className="px-4 py-2.5 rounded-lg border border-[#cbd5ce] text-xs font-bold text-[#101f16] hover:bg-white"
+                    className={`px-4 py-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 ${
+                      validatedSummary.needsEmailConfirmation
+                        ? 'bg-[#0b4a26] hover:bg-[#08381c] text-white'
+                        : 'border border-[#cbd5ce] text-[#101f16] hover:bg-white'
+                    }`}
                   >
-                    Go to Sign In
+                    <span>
+                      {validatedSummary.needsEmailConfirmation
+                        ? 'Continue to Sign In After Verification'
+                        : 'Go to Sign In'}
+                    </span>
                   </button>
                 </div>
               </div>
             ) : (
               <>
+                {pendingCheckout ? (
+                  <div className="rounded-xl bg-[#f3edd6] border border-[#e5dcb8] px-4 py-3 text-xs font-semibold text-[#101f16]">
+                    Create your customer account first to complete your purchase. Once registered, you will proceed directly to Checkout.
+                  </div>
+                ) : null}
                 <div>
                   <h2 className="text-xl sm:text-2xl font-extrabold text-[#101f16]">
                     Register Your Account

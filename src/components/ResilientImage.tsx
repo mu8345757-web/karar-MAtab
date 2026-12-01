@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Leaf } from 'lucide-react';
 
 interface ResilientImageProps {
@@ -6,6 +6,8 @@ interface ResilientImageProps {
   alt: string;
   className?: string;
   fallbackLabel?: string;
+  style?: React.CSSProperties;
+  onClick?: React.MouseEventHandler<HTMLImageElement>;
 }
 
 export const ResilientImage: React.FC<ResilientImageProps> = ({
@@ -13,8 +15,14 @@ export const ResilientImage: React.FC<ResilientImageProps> = ({
   alt,
   className = '',
   fallbackLabel,
+  style,
+  onClick,
 }) => {
   const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    setHasError(false);
+  }, [src]);
 
   if (hasError || !src) {
     return (
@@ -39,6 +47,8 @@ export const ResilientImage: React.FC<ResilientImageProps> = ({
       alt={alt}
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}
+      onClick={onClick}
+      style={style}
       className={className}
       loading="lazy"
     />

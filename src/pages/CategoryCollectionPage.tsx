@@ -5,6 +5,7 @@ import { ALL_PRODUCTS, HEALTH_CATEGORIES } from '../data/catalog';
 import { CategoryFilter, NavSectionId, Product } from '../types';
 
 interface CategoryCollectionPageProps {
+  allProducts?: Product[];
   title: string;
   subtitle: string;
   activeCategory: CategoryFilter;
@@ -29,6 +30,7 @@ const FILTER_OPTIONS: CategoryFilter[] = [
 ];
 
 export const CategoryCollectionPage: React.FC<CategoryCollectionPageProps> = ({
+  allProducts = ALL_PRODUCTS,
   title,
   subtitle,
   activeCategory,
@@ -49,7 +51,7 @@ export const CategoryCollectionPage: React.FC<CategoryCollectionPageProps> = ({
 
   const products = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    let list = ALL_PRODUCTS.filter((p) => {
+    let list = allProducts.filter((p) => {
       if (p.isUpcoming) return false;
       const matchesCat =
         activeCategory === 'All' || p.category === activeCategory;
@@ -68,7 +70,7 @@ export const CategoryCollectionPage: React.FC<CategoryCollectionPageProps> = ({
     });
 
     if (activeCategory !== 'All') {
-      list = ALL_PRODUCTS.filter((p) => {
+      list = allProducts.filter((p) => {
         if (p.isUpcoming) return false;
         const matchesCat = p.category === activeCategory;
         const matchesQuery =
@@ -85,7 +87,7 @@ export const CategoryCollectionPage: React.FC<CategoryCollectionPageProps> = ({
       list = [...list].sort((a, b) => b.price - a.price);
     }
     return list;
-  }, [activeCategory, navId, searchQuery, sortBy]);
+  }, [allProducts, activeCategory, navId, searchQuery, sortBy]);
 
   const categorySubtitle =
     HEALTH_CATEGORIES.find((c) => c.filterCategory === activeCategory)?.subtitle ??
@@ -199,7 +201,7 @@ export const CategoryCollectionPage: React.FC<CategoryCollectionPageProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenProduct(product.id)}
-                    className="relative w-full h-40 rounded-lg overflow-hidden bg-[#f4f6f4] flex items-center justify-center"
+                    className="relative w-full aspect-square rounded-lg overflow-hidden bg-white border border-[#edf2ee] p-2 flex items-center justify-center"
                   >
                     {product.discountPercent ? (
                       <span className="absolute top-2 left-2 z-10 bg-[#e12729] text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded tabular-nums">
@@ -209,7 +211,7 @@ export const CategoryCollectionPage: React.FC<CategoryCollectionPageProps> = ({
                     <ResilientImage
                       src={product.image}
                       alt={product.imageAlt}
-                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
+                      className="w-full h-full object-contain hover:scale-105 transition-transform duration-200"
                       fallbackLabel={product.title}
                     />
                   </button>
