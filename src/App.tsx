@@ -1830,6 +1830,91 @@ export default function App() {
             onOpenConsult={() => navigate({ type: 'consultation' })}
           />
         ) : null}
+
+        {/* AI Recommendations Strip on home & product pages */}
+        {route.type === 'home' || route.type === 'product' ? (
+          <AIRecommendationsStrip
+            sourceProduct={
+              route.type === 'product'
+                ? catalogProducts.find((p) => p.id === route.productId) ?? null
+                : null
+            }
+            allProducts={catalogProducts}
+            orders={userOrders}
+            currency={selectedCurrency}
+            rates={currencyRates}
+            language={advLanguage}
+            onOpenProduct={handleOpenProduct}
+          />
+        ) : null}
+
+        {/* Advanced 2026 Quick Utility Bar (visible on storefront, hidden on admin) */}
+        {route.type !== 'admin' ? (
+          <div className="bg-[#f4faf6] border-t border-[#dcece3] py-2 px-4 sm:px-8">
+            <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsSmartSearchOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#cbe5d5] text-[#054223] font-bold hover:border-[#054223]"
+                >
+                  <Mic className="w-3.5 h-3.5" />
+                  <span>Smart &amp; Voice Search</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsMembershipOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#cbe5d5] text-[#054223] font-bold hover:border-[#054223]"
+                >
+                  <Crown className="w-3.5 h-3.5 text-[#f6c431]" />
+                  <span>Memberships &amp; Subscriptions</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsVendorPortalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#cbe5d5] text-[#054223] font-bold hover:border-[#054223]"
+                >
+                  <Store className="w-3.5 h-3.5" />
+                  <span>Sell on Marketplace</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <select
+                  value={selectedCurrency}
+                  onChange={(e) => {
+                    const next = e.target.value as SupportedCurrency;
+                    setSelectedCurrency(next);
+                    saveSelectedCurrency(next);
+                  }}
+                  aria-label="Select Currency"
+                  className="px-2.5 py-1 rounded-lg bg-white border border-[#cbe5d5] font-bold text-[#054223]"
+                >
+                  {(['PKR', 'USD', 'EUR', 'GBP', 'AED'] as SupportedCurrency[]).map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+                <span className="inline-flex items-center gap-1">
+                  <Globe className="w-3.5 h-3.5 text-[#054223]" />
+                  <select
+                    value={advLanguage}
+                    onChange={(e) => {
+                      const next = e.target.value as SupportedLanguage;
+                      setAdvLanguage(next);
+                      saveSelectedLanguage(next);
+                    }}
+                    aria-label="Select Language"
+                    className="px-2.5 py-1 rounded-lg bg-white border border-[#cbe5d5] font-bold text-[#054223]"
+                  >
+                    <option value="en">English (LTR)</option>
+                    <option value="ur">اردو (RTL)</option>
+                    <option value="ar">العربية (RTL)</option>
+                  </select>
+                </span>
+              </div>
+            </div>
+          </div>
+        ) : null}
       </main>
 
       {route.type !== 'admin' ? (
@@ -1974,90 +2059,6 @@ export default function App() {
         onOpenProduct={handleOpenProduct}
       />
 
-      {/* Advanced 2026 Quick Utility Bar (visible on storefront, hidden on admin) */}
-      {route.type !== 'admin' ? (
-        <div className="bg-[#f4faf6] border-t border-[#dcece3] py-2 px-4 sm:px-8">
-          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setIsSmartSearchOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#cbe5d5] text-[#054223] font-bold hover:border-[#054223]"
-              >
-                <Mic className="w-3.5 h-3.5" />
-                <span>Smart &amp; Voice Search</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsMembershipOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#cbe5d5] text-[#054223] font-bold hover:border-[#054223]"
-              >
-                <Crown className="w-3.5 h-3.5 text-[#f6c431]" />
-                <span>Memberships &amp; Subscriptions</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsVendorPortalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#cbe5d5] text-[#054223] font-bold hover:border-[#054223]"
-              >
-                <Store className="w-3.5 h-3.5" />
-                <span>Sell on Marketplace</span>
-              </button>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <select
-                value={selectedCurrency}
-                onChange={(e) => {
-                  const next = e.target.value as SupportedCurrency;
-                  setSelectedCurrency(next);
-                  saveSelectedCurrency(next);
-                }}
-                aria-label="Select Currency"
-                className="px-2.5 py-1 rounded-lg bg-white border border-[#cbe5d5] font-bold text-[#054223]"
-              >
-                {(['PKR', 'USD', 'EUR', 'GBP', 'AED'] as SupportedCurrency[]).map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-              <span className="inline-flex items-center gap-1">
-                <Globe className="w-3.5 h-3.5 text-[#054223]" />
-                <select
-                  value={advLanguage}
-                  onChange={(e) => {
-                    const next = e.target.value as SupportedLanguage;
-                    setAdvLanguage(next);
-                    saveSelectedLanguage(next);
-                  }}
-                  aria-label="Select Language"
-                  className="px-2.5 py-1 rounded-lg bg-white border border-[#cbe5d5] font-bold text-[#054223]"
-                >
-                  <option value="en">English (LTR)</option>
-                  <option value="ur">اردو (RTL)</option>
-                  <option value="ar">العربية (RTL)</option>
-                </select>
-              </span>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      {/* AI Recommendations Strip on home & product pages */}
-      {route.type === 'home' || route.type === 'product' ? (
-        <AIRecommendationsStrip
-          sourceProduct={
-            route.type === 'product'
-              ? catalogProducts.find((p) => p.id === route.productId) ?? null
-              : null
-          }
-          allProducts={catalogProducts}
-          orders={userOrders}
-          currency={selectedCurrency}
-          rates={currencyRates}
-          language={advLanguage}
-          onOpenProduct={handleOpenProduct}
-        />
-      ) : null}
 
       {/* Floating Compare Bar */}
       {compareIds.length > 0 && route.type !== 'admin' ? (

@@ -1,4 +1,6 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+dotenv.config({ path: '.env.local' });
+dotenv.config();
 import express from 'express';
 import type { Request, Response } from 'express';
 import fs from 'fs';
@@ -61,16 +63,25 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
 
+const FALLBACK_PUBLIC_SUPABASE_URL = 'https://esnwsvxpkztdkezcgjtk.supabase.co';
+const FALLBACK_PUBLIC_SUPABASE_KEY =
+  'sb_publishable_CSgON6Dml6iaak5PfA-0QA_7ROG-iis';
+
 function getPublicSupabaseEnv() {
   const supabaseUrl = (
     process.env.VITE_SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
     process.env.SUPABASE_URL ||
-    ''
+    FALLBACK_PUBLIC_SUPABASE_URL
   ).trim();
   const supabaseAnonKey = (
     process.env.VITE_SUPABASE_ANON_KEY ||
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     process.env.SUPABASE_ANON_KEY ||
-    ''
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    FALLBACK_PUBLIC_SUPABASE_KEY
   ).trim();
 
   const looksValidUrl =

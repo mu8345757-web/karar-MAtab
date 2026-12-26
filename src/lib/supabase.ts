@@ -9,19 +9,24 @@ declare global {
   }
 }
 
+const FALLBACK_PUBLIC_SUPABASE_URL = 'https://esnwsvxpkztdkezcgjtk.supabase.co';
+const FALLBACK_PUBLIC_SUPABASE_KEY =
+  'sb_publishable_CSgON6Dml6iaak5PfA-0QA_7ROG-iis';
+
 function readRuntimeOrBuildConfig() {
   const winEnv = typeof window !== 'undefined' ? window.__KARAR_ENV__ : undefined;
 
   const rawUrl = (
     winEnv?.supabaseUrl ||
     (import.meta.env.VITE_SUPABASE_URL as string | undefined) ||
-    ''
+    FALLBACK_PUBLIC_SUPABASE_URL
   ).trim();
 
   const rawAnonKey = (
     winEnv?.supabaseAnonKey ||
     (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ||
-    ''
+    (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ||
+    FALLBACK_PUBLIC_SUPABASE_KEY
   ).trim();
 
   const looksValidUrl =
@@ -79,7 +84,12 @@ export async function getSupabaseClient(): Promise<SupabaseClient | null> {
         }
         return null;
       })
-      .catch(() => null);
+      .catch(() => null)
+      .finally(() => {
+        if (!cachedClient) {
+          configPromise = null;
+        }
+      });
   }
 
   return configPromise;
