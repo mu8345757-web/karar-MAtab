@@ -18,6 +18,7 @@ import {
 import { LOGO_URL } from '../data/catalog';
 import { ResilientImage } from '../components/ResilientImage';
 import {
+  resendConfirmationEmailWithSupabase,
   sendPasswordResetWithSupabase,
   signInWithSupabase,
   validateEmail,
@@ -52,6 +53,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [resetError, setResetError] = useState<string | null>(null);
   const [resetValidated, setResetValidated] = useState(false);
   const [isSendingReset, setIsSendingReset] = useState(false);
+  const [isResendingConfirm, setIsResendingConfirm] = useState(false);
+  const [confirmResentMsg, setConfirmResentMsg] = useState<string | null>(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -105,6 +108,28 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       setValidatedPreview({ email: result.email });
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleResendConfirmation = async () => {
+    const err = validateEmail(email);
+    if (err) {
+      setSubmittedError(err);
+      return;
+    }
+    setIsResendingConfirm(true);
+    setConfirmResentMsg(null);
+    try {
+      const res = await resendConfirmationEmailWithSupabase(email);
+      if (res.error) {
+        setSubmittedError(res.error);
+        return;
+      }
+      setConfirmResentMsg(
+        `Confirmation email resent to ${email.trim().toLowerCase()}. Please check your Inbox and Spam folder.`
+      );
+    } finally {
+      setIsResendingConfirm(false);
     }
   };
 
@@ -320,9 +345,30 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               {submittedError ? (
                 <div
                   role="alert"
-                  className="rounded-xl bg-[#fff2f2] border border-[#f5c2c2] px-3.5 py-2.5 text-xs font-semibold text-[#ba1a1a]"
+                  className="rounded-xl bg-[#fff2f2] border border-[#f5c2c2] px-3.5 py-2.5 text-xs font-semibold text-[#ba1a1a] flex flex-col gap-2"
                 >
-                  {submittedError}
+                  <span>{submittedError}</span>
+                  {submittedError.toLowerCase().includes('confirm') ? (
+                    <button
+                      type="button"
+                      disabled={isResendingConfirm}
+                      onClick={() => void handleResendConfirmation()}
+                      className="self-start px-3 py-1.5 rounded-lg bg-[#054223] hover:bg-[#032e18] text-white text-[11px] font-extrabold disabled:opacity-60"
+                    >
+                      {isResendingConfirm
+                        ? 'Sending...'
+                        : 'Resend Confirmation Email'}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {confirmResentMsg ? (
+                <div
+                  role="status"
+                  className="rounded-xl bg-[#e6f8ea] border border-[#a6e5b5] px-3.5 py-2.5 text-xs font-semibold text-[#054223]"
+                >
+                  {confirmResentMsg}
                 </div>
               ) : null}
 

@@ -160,23 +160,30 @@ export async function signInWithSupabase(email: string, password: string) {
   }
 
   const { data, error } = await client.auth.signInWithPassword({
-    email: email.trim(),
+    email: normalizedEmail,
     password,
   });
 
   if (error) {
+    const raw = error.message || '';
+    const lower = raw.toLowerCase();
+    const friendlyError = lower.includes('invalid login credentials')
+      ? 'Incorrect email or password. If you do not have an account yet, switch to the Sign Up tab first, or click Forgot Password to reset it.'
+      : lower.includes('email not confirmed')
+      ? 'Please confirm your email address using the verification link sent to your inbox before signing in.'
+      : raw;
     return {
       mode: 'supabase' as const,
       userId: null,
-      email: email.trim(),
-      error: error.message,
+      email: normalizedEmail,
+      error: friendlyError,
     };
   }
 
   return {
     mode: 'supabase' as const,
     userId: data.user?.id ?? null,
-    email: data.user?.email ?? email.trim(),
+    email: data.user?.email ?? normalizedEmail,
     error: null,
   };
 }
@@ -188,6 +195,7 @@ export async function signUpWithSupabase(input: {
   password: string;
 }) {
   const client = await getSupabaseClient();
+  const normalizedEmail = input.email.trim().toLowerCase();
   if (!client) {
     return {
       mode: 'unconfigured' as const,
@@ -198,7 +206,7 @@ export async function signUpWithSupabase(input: {
   }
 
   const { data, error } = await client.auth.signUp({
-    email: input.email.trim(),
+    email: normalizedEmail,
     password: input.password,
     options: {
       data: {
@@ -209,23 +217,32 @@ export async function signUpWithSupabase(input: {
   });
 
   if (error) {
+    const raw = error.message || '';
+    const lower = raw.toLowerCase();
+    const friendlyError = lower.includes('already registered')
+      ? 'An account with this email already exists. Please switch to the Login tab and sign in or use Forgot Password.'
+      : raw;
     return {
       mode: 'supabase' as const,
       userId: null,
       needsEmailConfirmation: false,
-      error: error.message,
+      error: friendlyError,
     };
   }
 
   const needsEmailConfirmation = Boolean(data.user && !data.session);
 
   if (data.user && data.session) {
-    await client.from('profiles').upsert({
-      id: data.user.id,
-      full_name: input.fullName.trim(),
-      email: input.email.trim(),
-      phone: input.phone.trim(),
-    });
+    try {
+      await client.from('profiles').upsert({
+        id: data.user.id,
+        full_name: input.fullName.trim(),
+        email: normalizedEmail,
+        phone: input.phone.trim(),
+      });
+    } catch {
+      // Allow signup to complete even if optional profile row sync fails
+    }
   }
 
   return {
@@ -518,6 +535,21 @@ export async function requestEmailChangeWithSupabase(
   const client = await getSupabaseClient();
   if (!client) return { sent: false, error: MISSING_CONFIG_ERROR };
   const { error } = await client.auth.updateUser({ email: clean });
+  if (error) return { sent: false, error: error.message };
+  return { sent: true, error: null };
+}
+
+export async function resendConfirmationEmailWithSupabase(
+  email: string
+): Promise<{ sent: boolean; error: string | null }> {
+  const clean = email.trim().toLowerCase();
+  if (!clean) return { sent: false, error: 'Please enter your email address.' };
+  const client = await getSupabaseClient();
+  if (!client) return { sent: false, error: MISSING_CONFIG_ERROR };
+  const { error } = await client.auth.resend({
+    type: 'signup',
+    email: clean,
+  });
   if (error) return { sent: false, error: error.message };
   return { sent: true, error: null };
 }
