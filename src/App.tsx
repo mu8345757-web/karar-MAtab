@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { MotionConfig } from 'motion/react';
 import { ArrowLeftRight, CheckCircle2, Crown, Globe, Mic, ShoppingBag, Store } from 'lucide-react';
 import { AIRecommendationsStrip } from './components/AIRecommendationsStrip';
 import { AdminProductGalleryManager } from './components/AdminProductGalleryManager';
@@ -96,6 +97,7 @@ const STORAGE_KEYS = {
   NOTIFIED: 'karar_matab_notified_v1',
   PROFILE: 'karar_matab_profile_v1',
   ADDRESSES: 'karar_matab_addresses_v1',
+  AUTH_UID: 'karar_matab_auth_uid_v1',
 };
 
 const DEFAULT_PROFILE: CustomerProfile = {
@@ -519,11 +521,46 @@ export default function App() {
     }
   });
 
-  const [authUserId, setAuthUserId] = useState<string | null>(null);
+  const [authUserId, setAuthUserId] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEYS.AUTH_UID) || null;
+    } catch {
+      return null;
+    }
+  });
+  const [authHydrated, setAuthHydrated] = useState(false);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const [pendingCheckoutAfterAuth, setPendingCheckoutAfterAuth] =
     useState(false);
 
   const isAuthenticated = Boolean(profile.isSignedIn && authUserId);
+
+  useEffect(() => {
+    try {
+      if (authUserId) {
+        localStorage.setItem(STORAGE_KEYS.AUTH_UID, authUserId);
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.AUTH_UID);
+      }
+    } catch {
+      // ignore
+    }
+  }, [authUserId]);
+
+  useEffect(() => {
+    if (
+      authHydrated &&
+      isAuthenticated &&
+      (route.type === 'login' || route.type === 'signup')
+    ) {
+      if (pendingCheckoutAfterAuth) {
+        setPendingCheckoutAfterAuth(false);
+        navigate({ type: 'checkout' });
+      } else {
+        navigate({ type: 'account', tab: 'profile' });
+      }
+    }
+  }, [authHydrated, isAuthenticated, route.type, pendingCheckoutAfterAuth]);
 
   const [toast, setToast] = useState<{
     title: string;
@@ -576,31 +613,60 @@ export default function App() {
       }
     };
 
+    const isLocalAdminSession = () => {
+      try {
+        return localStorage.getItem(STORAGE_KEYS.AUTH_UID) === 'admin-ra2826572';
+      } catch {
+        return false;
+      }
+    };
+
     void getSupabaseClient().then((client) => {
-      if (!client || !active) return;
+      if (!active) return;
+      if (!client) {
+        setAuthHydrated(true);
+        return;
+      }
 
       void client.auth.getSession().then(({ data }) => {
         if (!active) return;
         const user = data.session?.user;
         if (user) {
           setAuthUserId(user.id);
+          setProfile((prev) =>
+            prev.isSignedIn && prev.email
+              ? prev
+              : { ...prev, email: user.email ?? prev.email, isSignedIn: true }
+          );
           void hydrateUserData(user.id, user.email ?? undefined);
-        } else {
+        } else if (!isLocalAdminSession()) {
           setAuthUserId(null);
           setProfile((prev) =>
             prev.isSignedIn ? { ...prev, isSignedIn: false } : prev
           );
         }
+        setAuthHydrated(true);
       });
 
       const { data: listener } = client.auth.onAuthStateChange(
-        (_event, session) => {
+        (event, session) => {
           if (!active) return;
           const user = session?.user;
+          if (event === 'PASSWORD_RECOVERY') {
+            setIsPasswordRecovery(true);
+            setRoute({ type: 'account', tab: 'password' });
+            window.location.hash = '#/account/password';
+          }
           if (user) {
             setAuthUserId(user.id);
+            setProfile((prev) =>
+              prev.isSignedIn && prev.email
+                ? prev
+                : { ...prev, email: user.email ?? prev.email, isSignedIn: true }
+            );
             void hydrateUserData(user.id, user.email ?? undefined);
-          } else {
+          } else if (event === 'SIGNED_OUT' && !isLocalAdminSession()) {
+            setIsPasswordRecovery(false);
             setAuthUserId(null);
             setProfile((prev) =>
               prev.isSignedIn ? { ...prev, isSignedIn: false } : prev
@@ -1191,8 +1257,9 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-[#101f16] animate-km-fade">
-      {showSplash ? <SplashScreen onFinished={() => setShowSplash(false)} /> : null}
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen flex flex-col bg-white text-[#101f16] animate-km-fade">
+        {showSplash ? <SplashScreen onFinished={() => setShowSplash(false)} /> : null}
 
       {route.type !== 'admin' ? (
         <Header
@@ -1726,8 +1793,16 @@ export default function App() {
             onUpdateOrderStatus={handleUpdateOrderStatus}
             onRefreshSale={handleRefreshSale}
             onOpenAdmin={() => navigate({ type: 'admin' })}
+            recoveryMode={isPasswordRecovery}
+            onRecoveryCompleted={() => setIsPasswordRecovery(false)}
             onSignOut={async () => {
               await signOutWithSupabase();
+              try {
+                localStorage.removeItem(STORAGE_KEYS.AUTH_UID);
+                localStorage.removeItem('karar-matab-auth-session');
+              } catch {
+                // ignore
+              }
               setAuthUserId(null);
               setProfile(DEFAULT_PROFILE);
               showToast('Signed Out', 'Session closed safely');
@@ -2062,7 +2137,7 @@ export default function App() {
 
       {/* Floating Compare Bar */}
       {compareIds.length > 0 && route.type !== 'admin' ? (
-        <div className="fixed bottom-20 left-5 z-40 flex items-center gap-2 bg-[#054223] text-white px-3.5 py-2.5 rounded-full shadow-2xl border border-[#80bd93]/40">
+        <div className="animate-km-fade fixed bottom-20 left-5 z-40 flex items-center gap-2 bg-[#054223] text-white px-3.5 py-2.5 rounded-full shadow-2xl border border-[#80bd93]/40">
           <ArrowLeftRight className="w-4 h-4 text-[#f6c431]" />
           <span className="text-xs font-extrabold">
             Compare ({compareIds.length}/4)
@@ -2151,6 +2226,7 @@ export default function App() {
           />
         </>
       ) : null}
-    </div>
+      </div>
+    </MotionConfig>
   );
 }

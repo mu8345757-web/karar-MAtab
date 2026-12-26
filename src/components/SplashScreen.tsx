@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { LOGO_URL } from '../data/catalog';
 import { ResilientImage } from './ResilientImage';
 
 interface SplashScreenProps {
@@ -30,14 +31,12 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinished }) => {
       }`}
     >
       <div className="flex flex-col items-center gap-4 animate-km-fade">
-        <div className="w-20 h-20 rounded-2xl bg-white/10 border border-[#f6c431]/40 p-3 flex items-center justify-center shadow-2xl">
-          <ResilientImage
-            src="/assets/aistudio/image_660cf042.png"
-            alt="Karar Matab Logo"
-            className="w-full h-full object-contain"
-            fallbackLabel="KM"
-          />
-        </div>
+        <ResilientImage
+          src={LOGO_URL}
+          alt="Karar Matab Logo"
+          className="w-20 h-20 object-contain bg-transparent"
+          fallbackLabel="KM"
+        />
         <div className="text-center">
           <h1 className="font-display-serif text-3xl sm:text-4xl font-extrabold tracking-tight">
             Karar <span className="text-[#f6c431]">Matab</span>

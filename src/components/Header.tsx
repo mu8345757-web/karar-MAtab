@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ChevronDown,
   Globe,
@@ -200,22 +201,14 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => onSelectNav('home')}
-            className="flex items-center gap-2.5 shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#054223] rounded-lg p-1 -ml-1"
+            className="group flex items-center gap-2.5 shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#054223] rounded-lg p-1 -ml-1"
           >
-            <div
-              className={`flex items-center justify-center shrink-0 transition-all ${
-                isDarkMode
-                  ? 'w-10 h-10 rounded-full km-logo-badge border-2 border-[#d4e1d8] p-1 shadow-sm'
-                  : 'h-9 w-9'
-              }`}
-            >
-              <ResilientImage
-                src={LOGO_URL}
-                alt="Karar Matab Logo"
-                className="w-full h-full object-contain"
-                fallbackLabel="KM"
-              />
-            </div>
+            <ResilientImage
+              src={LOGO_URL}
+              alt="Karar Matab Logo"
+              className="h-9 w-9 object-contain shrink-0 bg-transparent transition-transform duration-200 group-hover:scale-105"
+              fallbackLabel="KM"
+            />
             <div className="flex flex-col leading-none">
               <span
                 className={`text-base sm:text-xl font-extrabold tracking-tight transition-colors ${
@@ -280,41 +273,49 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             </div>
 
-            {searchFocused && liveMatches.length > 0 ? (
-              <div className="absolute top-full left-0 right-0 mt-1.5 bg-white rounded-xl border border-[#dce6de] shadow-xl z-50 overflow-hidden">
-                {liveMatches.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onMouseDown={() => {
-                      setSearchFocused(false);
-                      onOpenProduct(item.id);
-                    }}
-                    className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-[#f3f8f4] text-left border-b border-[#eff4f0] last:border-b-0"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <ResilientImage
-                        src={item.image}
-                        alt={item.imageAlt}
-                        className="w-9 h-9 object-contain bg-white border border-[#e3ece5] p-0.5 rounded shrink-0"
-                        fallbackLabel={item.title}
-                      />
-                      <div className="min-w-0">
-                        <span className="text-xs font-bold text-[#101f16] block truncate">
-                          {item.title} {item.subtitle}
-                        </span>
-                        <span className="text-[11px] text-[#707971] block">
-                          {item.categoryLabel}
-                        </span>
+            <AnimatePresence>
+              {searchFocused && liveMatches.length > 0 ? (
+                <motion.div
+                  initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                  transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                  className="absolute top-full left-0 right-0 mt-1.5 bg-white rounded-xl border border-[#dce6de] shadow-xl z-50 overflow-hidden"
+                >
+                  {liveMatches.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onMouseDown={() => {
+                        setSearchFocused(false);
+                        onOpenProduct(item.id);
+                      }}
+                      className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-[#f3f8f4] text-left border-b border-[#eff4f0] last:border-b-0 transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <ResilientImage
+                          src={item.image}
+                          alt={item.imageAlt}
+                          className="w-9 h-9 object-contain bg-white border border-[#e3ece5] p-0.5 rounded shrink-0"
+                          fallbackLabel={item.title}
+                        />
+                        <div className="min-w-0">
+                          <span className="text-xs font-bold text-[#101f16] block truncate">
+                            {item.title} {item.subtitle}
+                          </span>
+                          <span className="text-[11px] text-[#707971] block">
+                            {item.categoryLabel}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                    <span className="text-xs font-extrabold text-[#054223] tabular-nums shrink-0">
-                      Rs. {item.price.toLocaleString()}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
+                      <span className="text-xs font-extrabold text-[#054223] tabular-nums shrink-0">
+                        Rs. {item.price.toLocaleString()}
+                      </span>
+                    </button>
+                  ))}
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
           </form>
 
           {/* Right: Customer Account + Wishlist (White Heart) + Cart + WhatsApp */}
@@ -345,11 +346,14 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={onOpenWishlist}
               aria-label={`Wishlist with ${wishlistCount} items`}
               title={isUrdu ? 'پسندیدہ دوائیں' : 'My Wishlist'}
-              className="relative flex items-center justify-center w-9 h-9 rounded-full bg-[#054223] hover:bg-[#032e18] text-white transition-all shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c431]"
+              className="relative flex items-center justify-center w-9 h-9 rounded-full bg-[#054223] hover:bg-[#032e18] hover:scale-105 active:scale-95 text-white transition-all shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c431]"
             >
               <Heart className="w-5 h-5 text-white fill-white" />
               {wishlistCount > 0 ? (
-                <span className="absolute -top-1 -right-1 text-[10px] rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center font-bold tabular-nums bg-red-600 text-white shadow-xs ring-2 ring-white">
+                <span
+                  key={wishlistCount}
+                  className="animate-counter-bounce absolute -top-1 -right-1 text-[10px] rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center font-bold tabular-nums bg-red-600 text-white shadow-xs ring-2 ring-white"
+                >
                   {wishlistCount}
                 </span>
               ) : null}
@@ -359,7 +363,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={onOpenCartPage}
               aria-label={`Shopping cart with ${cartCount} items`}
-              className={`relative flex items-center justify-center p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#054223] rounded ${
+              className={`relative flex items-center justify-center p-1.5 hover:scale-105 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#054223] rounded ${
                 isDarkMode
                   ? 'text-[#eef7f0] hover:text-[#f6c431]'
                   : 'text-[#101f16] hover:text-[#054223]'
@@ -367,7 +371,8 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <ShoppingCart className="w-6 h-6" />
               <span
-                className={`absolute -top-1 -right-1.5 text-[10px] rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center font-bold tabular-nums ${
+                key={cartCount}
+                className={`animate-counter-bounce absolute -top-1 -right-1.5 text-[10px] rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center font-bold tabular-nums ${
                   isDarkMode
                     ? 'bg-[#f6c431] text-[#101f16]'
                     : 'bg-[#054223] text-white'
@@ -380,7 +385,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onOpenConsultPage}
-              className="px-2.5 sm:px-4 py-2 bg-[#149e49] hover:bg-[#0f853c] text-white rounded-md text-[11px] sm:text-xs font-bold transition-colors shadow-xs whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#054223]"
+              className="km-btn-shine px-2.5 sm:px-4 py-2 bg-[#149e49] hover:bg-[#0f853c] active:scale-[0.97] text-white rounded-md text-[11px] sm:text-xs font-bold transition-all shadow-xs whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#054223]"
             >
               {isUrdu ? 'واٹس ایپ / حکیم' : 'Order on WhatsApp'}
             </button>

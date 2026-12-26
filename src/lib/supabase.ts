@@ -53,6 +53,8 @@ function initSyncClient(): SupabaseClient | null {
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
+      storage: typeof window !== 'undefined' ? window.localStorage : undefined,
+      storageKey: 'karar-matab-auth-session',
     },
   });
   return cachedClient;

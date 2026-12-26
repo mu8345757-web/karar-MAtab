@@ -1,4 +1,5 @@
 import React from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRight,
   Bookmark,
@@ -57,8 +58,6 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
   onProceedToCheckout,
   onOpenWishlist,
 }) => {
-  if (!isOpen) return null;
-
   const isUrdu = language === 'ur';
   const subtotal = items.reduce((sum, it) => sum + it.price * it.quantity, 0);
   const totalCount = items.reduce((sum, it) => sum + it.quantity, 0);
@@ -72,22 +71,34 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
   );
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Shopping Cart"
-      className="fixed inset-0 z-50 flex justify-end"
-    >
-      {/* Backdrop */}
-      <button
-        type="button"
-        aria-label="Close Cart"
-        onClick={onClose}
-        className="fixed inset-0 bg-black/50 backdrop-blur-[1px] transition-opacity"
-      />
+    <AnimatePresence>
+      {isOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Shopping Cart"
+          className="fixed inset-0 z-50 flex justify-end"
+        >
+          {/* Backdrop */}
+          <motion.button
+            type="button"
+            aria-label="Close Cart"
+            onClick={onClose}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
+          />
 
-      {/* Drawer Panel */}
-      <aside className="relative z-10 w-full max-w-md bg-white h-full shadow-2xl flex flex-col">
+          {/* Drawer Panel */}
+          <motion.aside
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+            className="relative z-10 w-full max-w-md bg-white h-full shadow-2xl flex flex-col"
+          >
         {/* Header */}
         <div className="px-5 py-4 bg-[#054223] text-white flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5">
@@ -126,9 +137,11 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
                 : `Add Rs. ${remainingForFreeDelivery.toLocaleString()} more for Free Delivery`}
             </p>
             <div className="w-full h-1.5 rounded-full bg-[#d4e8da] overflow-hidden">
-              <div
-                className="h-full bg-[#054223] transition-all duration-300"
-                style={{ width: `${freeDeliveryPct}%` }}
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${freeDeliveryPct}%` }}
+                transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                className="h-full bg-[#054223]"
               />
             </div>
           </div>
@@ -198,9 +211,14 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
           ) : (
             <div className="flex flex-col gap-3">
               {items.map((item) => (
-                <div
+                <motion.div
+                  layout
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  transition={{ duration: 0.2 }}
                   key={item.id}
-                  className="flex gap-3 p-2.5 rounded-xl border border-[#e3ece5] bg-white"
+                  className="flex gap-3 p-2.5 rounded-xl border border-[#e3ece5] hover:border-[#b7d6c1] bg-white transition-colors"
                 >
                   <div className="w-16 h-16 rounded-lg bg-[#f4faf6] border border-[#edf2ee] overflow-hidden shrink-0 flex items-center justify-center p-1">
                     {item.image ? (
@@ -279,7 +297,7 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
                       </div>
                     </div>
                   </div>
-                </div>
+                </motion.div>
               ))}
             </div>
           )}
@@ -407,16 +425,18 @@ export const MiniCartDrawer: React.FC<MiniCartDrawerProps> = ({
                 onClose();
                 onProceedToCheckout();
               }}
-              className="w-full py-3 rounded-xl bg-[#054223] hover:bg-[#032e18] text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-md transition-colors"
+              className="km-btn-shine group w-full py-3 rounded-xl bg-[#054223] hover:bg-[#032e18] active:scale-[0.98] text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-md transition-all"
             >
               <span>
                 {isUrdu ? 'چیک آؤٹ پر جائیں' : 'Proceed to Checkout'}
               </span>
-              <ArrowRight className="w-4 h-4 text-[#f6c431]" />
+              <ArrowRight className="w-4 h-4 text-[#f6c431] transition-transform duration-200 group-hover:translate-x-1" />
             </button>
           </div>
         ) : null}
-      </aside>
-    </div>
+          </motion.aside>
+        </div>
+      ) : null}
+    </AnimatePresence>
   );
 };

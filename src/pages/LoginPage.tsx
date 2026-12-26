@@ -93,8 +93,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     try {
       const result = await signInWithSupabase(email, password);
       if (result.error) {
-        setSubmittedError(result.error);
+        if (
+          result.error.toLowerCase().includes('incorrect email or password') &&
+          password.length < 8
+        ) {
+          setSubmittedError(
+            'Incorrect email or password (note: account passwords are at least 8 characters). If you have not created an account on this store yet, click Sign Up below, or click Reset Password.'
+          );
+        } else {
+          setSubmittedError(result.error);
+        }
         return;
+      }
+      try {
+        sessionStorage.removeItem('karar_last_auth_email');
+      } catch {
+        // ignore
       }
       onAuthValidated({ email: result.email, userId: result.userId });
       if (result.mode === 'supabase') {
@@ -168,14 +182,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           <div className="relative z-10 flex flex-col gap-6">
             {/* Top Brand Tag */}
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center p-1.5 shadow-md shrink-0">
-                <ResilientImage
-                  src={LOGO_URL}
-                  alt="Karar Matab Logo"
-                  className="w-full h-full object-contain"
-                  fallbackLabel="KM"
-                />
-              </div>
+              <ResilientImage
+                src={LOGO_URL}
+                alt="Karar Matab Logo"
+                className="w-10 h-10 object-contain shrink-0 bg-transparent"
+                fallbackLabel="KM"
+              />
               <div className="leading-tight">
                 <span className="font-extrabold text-base text-white tracking-wide block">
                   Karar Matab
@@ -359,6 +371,42 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         ? 'Sending...'
                         : 'Resend Confirmation Email'}
                     </button>
+                  ) : submittedError.toLowerCase().includes('incorrect email or password') ? (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          try {
+                            if (email.trim()) {
+                              sessionStorage.setItem(
+                                'karar_last_auth_email',
+                                email.trim()
+                              );
+                            }
+                          } catch {
+                            // ignore
+                          }
+                          onGoToSignup();
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-[#054223] hover:bg-[#032e18] text-white text-[11px] font-extrabold"
+                      >
+                        Create Account (Sign Up)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (email.trim()) {
+                            setResetEmail(email.trim());
+                          }
+                          setShowForgotBox(true);
+                          setResetValidated(false);
+                          setResetError(null);
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-[#f6c431] hover:bg-[#ffdb66] text-[#101f16] text-[11px] font-extrabold"
+                      >
+                        Reset Password
+                      </button>
+                    </div>
                   ) : null}
                 </div>
               ) : null}
@@ -427,7 +475,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setShowForgotBox((prev) => !prev);
+                      const nextOpen = !showForgotBox;
+                      setShowForgotBox(nextOpen);
+                      if (nextOpen && !resetEmail.trim() && email.trim()) {
+                        setResetEmail(email.trim());
+                      }
                       setResetValidated(false);
                       setResetError(null);
                     }}

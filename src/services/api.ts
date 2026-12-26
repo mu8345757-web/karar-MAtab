@@ -205,10 +205,16 @@ export async function signUpWithSupabase(input: {
     };
   }
 
+  const emailRedirectTo =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/#/login`
+      : undefined;
+
   const { data, error } = await client.auth.signUp({
     email: normalizedEmail,
     password: input.password,
     options: {
+      emailRedirectTo,
       data: {
         full_name: input.fullName.trim(),
         phone: input.phone.trim(),
@@ -259,7 +265,15 @@ export async function sendPasswordResetWithSupabase(email: string) {
     return { mode: 'unconfigured' as const, error: MISSING_CONFIG_ERROR };
   }
 
-  const { error } = await client.auth.resetPasswordForEmail(email.trim());
+  const redirectTo =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/#/account/password`
+      : undefined;
+
+  const { error } = await client.auth.resetPasswordForEmail(
+    email.trim().toLowerCase(),
+    redirectTo ? { redirectTo } : undefined
+  );
   return {
     mode: 'supabase' as const,
     error: error ? error.message : null,
@@ -269,16 +283,17 @@ export async function sendPasswordResetWithSupabase(email: string) {
 export async function updatePasswordWithSupabase(
   email: string,
   currentPassword: string,
-  newPassword: string
+  newPassword: string,
+  options?: { skipCurrentPassword?: boolean }
 ) {
   const client = await getSupabaseClient();
   if (!client) {
     return { mode: 'unconfigured' as const, error: MISSING_CONFIG_ERROR };
   }
 
-  if (email.trim()) {
+  if (!options?.skipCurrentPassword && email.trim()) {
     const { error: reauthError } = await client.auth.signInWithPassword({
-      email: email.trim(),
+      email: email.trim().toLowerCase(),
       password: currentPassword,
     });
     if (reauthError) {
@@ -546,9 +561,15 @@ export async function resendConfirmationEmailWithSupabase(
   if (!clean) return { sent: false, error: 'Please enter your email address.' };
   const client = await getSupabaseClient();
   if (!client) return { sent: false, error: MISSING_CONFIG_ERROR };
+  const emailRedirectTo =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/#/login`
+      : undefined;
+
   const { error } = await client.auth.resend({
     type: 'signup',
     email: clean,
+    options: emailRedirectTo ? { emailRedirectTo } : undefined,
   });
   if (error) return { sent: false, error: error.message };
   return { sent: true, error: null };

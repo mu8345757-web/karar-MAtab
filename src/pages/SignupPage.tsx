@@ -47,7 +47,13 @@ export const SignupPage: React.FC<SignupPageProps> = ({
   onSignupValidated,
 }) => {
   const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => {
+    try {
+      return sessionStorage.getItem('karar_last_auth_email') || '';
+    } catch {
+      return '';
+    }
+  });
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -160,14 +166,12 @@ export const SignupPage: React.FC<SignupPageProps> = ({
         >
           <div className="relative z-10 flex flex-col gap-6">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center p-1.5 shadow-md shrink-0">
-                <ResilientImage
-                  src={LOGO_URL}
-                  alt="Karar Matab Logo"
-                  className="w-full h-full object-contain"
-                  fallbackLabel="KM"
-                />
-              </div>
+              <ResilientImage
+                src={LOGO_URL}
+                alt="Karar Matab Logo"
+                className="w-10 h-10 object-contain shrink-0 bg-transparent"
+                fallbackLabel="KM"
+              />
               <div className="leading-tight">
                 <span className="font-extrabold text-base text-white tracking-wide block">
                   Karar Matab

@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { Star } from 'lucide-react';
 import { BUNDLE_DEAL_PRODUCTS, SUPER_DEAL_PRODUCTS } from '../data/catalog';
 import { Product } from '../types';
@@ -25,16 +26,28 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
   return (
     <section
       id="deals-section"
-      className="w-full bg-[#f3edd6] py-7 sm:py-8"
+      className="w-full bg-[#f3edd6] py-7 sm:py-8 overflow-hidden"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-8 flex flex-col gap-5">
-        <h2 className="text-xl sm:text-2xl font-extrabold text-[#101f16] text-center">
+        <motion.h2
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.35 }}
+          className="text-xl sm:text-2xl font-extrabold text-[#101f16] text-center"
+        >
           {isUrdu ? 'بنڈل اور خاص ہربل ڈیلز' : 'Bundle Deals & Herbal Offers'}
-        </h2>
+        </motion.h2>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {/* Left Card: Bundle Deals */}
-          <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-[#e8e1c8] flex flex-col gap-4">
+          <motion.div
+            initial={{ opacity: 0, x: -18 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+            className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-[#e8e1c8] flex flex-col gap-4"
+          >
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-base sm:text-lg font-extrabold text-[#101f16]">
                 {isUrdu ? 'بنڈل ڈیلز' : 'Bundle Deals'}
@@ -45,26 +58,32 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
             </div>
 
             <div className="grid grid-cols-3 gap-3">
-              {bundleItems.map((card) => (
-                <button
+              {bundleItems.map((card, idx) => (
+                <motion.button
                   key={card.id}
                   type="button"
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.28, delay: idx * 0.06 }}
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.97 }}
                   onClick={() => onOpenProduct(card.id)}
-                  className="group bg-[#f8f9f8] hover:bg-[#eff6f0] rounded-xl p-2 border border-[#e6ece7] flex flex-col items-center text-center gap-1.5 transition-all hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#054223]"
+                  className="group bg-[#f8f9f8] hover:bg-[#eff6f0] rounded-xl p-2 border border-[#e6ece7] flex flex-col items-center text-center gap-1.5 transition-all hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#054223]"
                 >
                   <div className="w-full h-24 rounded-lg overflow-hidden bg-white p-1.5 flex items-center justify-center">
                     <ResilientImage
                       src={card.image}
                       alt={card.imageAlt}
-                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-200"
+                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                       fallbackLabel={card.title}
                     />
                   </div>
                   <div className="flex items-center justify-center gap-1 text-[10px] text-[#707971] mt-0.5">
                     <div className="flex items-center text-[#f5b700]">
-                      {[0, 1, 2, 3, 4].map((idx) => (
+                      {[0, 1, 2, 3, 4].map((starIdx) => (
                         <Star
-                          key={idx}
+                          key={starIdx}
                           className="w-2.5 h-2.5 fill-[#f5b700]"
                         />
                       ))}
@@ -76,13 +95,19 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
                   <span className="text-xs sm:text-sm font-extrabold text-[#054223] tabular-nums">
                     Rs. {card.price.toLocaleString()}
                   </span>
-                </button>
+                </motion.button>
               ))}
             </div>
-          </div>
+          </motion.div>
 
           {/* Right Card: Featured Value Deals */}
-          <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-[#e8e1c8] flex flex-col gap-4">
+          <motion.div
+            initial={{ opacity: 0, x: 18 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+            className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-[#e8e1c8] flex flex-col gap-4"
+          >
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-base sm:text-lg font-extrabold text-[#101f16]">
                 {isUrdu ? 'رعایتی نسخے' : 'Herbal Saver Deals'}
@@ -93,23 +118,29 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
             </div>
 
             <div className="grid grid-cols-3 gap-3">
-              {superItems.map((card) => (
-                <button
+              {superItems.map((card, idx) => (
+                <motion.button
                   key={card.id}
                   type="button"
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.28, delay: idx * 0.06 }}
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.97 }}
                   onClick={() => onOpenProduct(card.id)}
-                  className="group bg-[#f8f9f8] hover:bg-[#eff6f0] rounded-xl p-2 border border-[#e6ece7] flex flex-col items-center text-center gap-1.5 transition-all hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#054223]"
+                  className="group bg-[#f8f9f8] hover:bg-[#eff6f0] rounded-xl p-2 border border-[#e6ece7] flex flex-col items-center text-center gap-1.5 transition-all hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#054223]"
                 >
                   <div className="relative w-full h-24 rounded-lg overflow-hidden bg-white p-1.5 flex items-center justify-center">
                     {card.discountPercent ? (
-                      <span className="absolute top-1.5 left-1.5 z-10 bg-[#e12729] text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+                      <span className="absolute top-1.5 left-1.5 z-10 bg-[#e12729] text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow-xs">
                         {card.discountPercent}% Off
                       </span>
                     ) : null}
                     <ResilientImage
                       src={card.image}
                       alt={card.imageAlt}
-                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-200"
+                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                       fallbackLabel={card.title}
                     />
                   </div>
@@ -126,10 +157,10 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
                       </del>
                     ) : null}
                   </div>
-                </button>
+                </motion.button>
               ))}
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>

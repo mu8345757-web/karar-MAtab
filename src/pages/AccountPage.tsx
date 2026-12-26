@@ -92,6 +92,8 @@ interface AccountPageProps {
   onUpdateOrderStatus?: (orderId: string, status: OrderReceipt['status']) => void;
   onRefreshSale?: () => Promise<void> | void;
   onOpenAdmin?: () => void;
+  recoveryMode?: boolean;
+  onRecoveryCompleted?: () => void;
   onSignOut: () => void;
   onGoToLogin: () => void;
   onBackHome: () => void;
@@ -125,11 +127,18 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   onUpdateOrderStatus,
   onRefreshSale,
   onOpenAdmin,
+  recoveryMode = false,
+  onRecoveryCompleted,
   onSignOut,
   onGoToLogin,
   onBackHome,
 }) => {
   const [activeTab, setActiveTab] = useState<AccountTab>(initialTab);
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
   const [activeInvoice, setActiveInvoice] = useState<InvoiceRecord | null>(null);
   const [selectedOrderDetail, setSelectedOrderDetail] =
     useState<OrderReceipt | null>(null);
@@ -422,11 +431,13 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   };
 
   // Password validation
-  const currPwdError = !currentPassword
-    ? 'Current password is required.'
-    : currentPassword.length < 6
-    ? 'Enter at least 6 characters.'
-    : null;
+  const currPwdError = recoveryMode
+    ? null
+    : !currentPassword
+      ? 'Current password is required.'
+      : currentPassword.length < 6
+        ? 'Enter at least 6 characters.'
+        : null;
   const pwdEval = evaluatePasswordStrength(newPassword);
   const confirmPwdError = !confirmNewPassword
     ? 'Please confirm your new password.'
@@ -436,7 +447,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
 
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    setPwdTouched({ current: true, next: true, confirm: true });
+    setPwdTouched({ current: !recoveryMode, next: true, confirm: true });
     setPwdSavedMsg(null);
     setPwdErrorMsg(null);
     if (currPwdError || pwdEval.error || confirmPwdError) return;
@@ -446,7 +457,8 @@ export const AccountPage: React.FC<AccountPageProps> = ({
       const res = await updatePasswordWithSupabase(
         profile.email,
         currentPassword,
-        newPassword
+        newPassword,
+        { skipCurrentPassword: recoveryMode }
       );
       if (res.error) {
         setPwdErrorMsg(res.error);
@@ -457,6 +469,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
       setConfirmNewPassword('');
       setPwdTouched({});
       setPwdSavedMsg('Your account password has been changed securely.');
+      onRecoveryCompleted?.();
     } finally {
       setIsUpdatingPwd(false);
     }
@@ -1537,10 +1550,12 @@ export const AccountPage: React.FC<AccountPageProps> = ({
               <div className="flex flex-col gap-5 max-w-lg">
                 <div className="border-b border-[#e3ece5] pb-4">
                   <h2 className="text-lg sm:text-xl font-extrabold text-[#101f16]">
-                    Change Password
+                    {recoveryMode ? 'Reset Your Password' : 'Change Password'}
                   </h2>
                   <p className="text-xs text-[#707971] mt-1">
-                    Requires your current password for verification. Passwords are hashed securely via Supabase Auth.
+                    {recoveryMode
+                      ? 'Password recovery link verified. Enter your new password below.'
+                      : 'Requires your current password for verification. Passwords are hashed securely via Supabase Auth.'}
                   </p>
                 </div>
 
@@ -1557,17 +1572,19 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                 ) : null}
 
                 <form onSubmit={handleUpdatePassword} noValidate className="flex flex-col gap-4">
-                  <FormInput
-                    id="acct-curr-pwd"
-                    label="Current Password"
-                    type="password"
-                    required
-                    value={currentPassword}
-                    onChange={setCurrentPassword}
-                    onBlur={() => setPwdTouched((t) => ({ ...t, current: true }))}
-                    placeholder="Enter your current password"
-                    error={pwdTouched.current ? currPwdError : null}
-                  />
+                  {!recoveryMode ? (
+                    <FormInput
+                      id="acct-curr-pwd"
+                      label="Current Password"
+                      type="password"
+                      required
+                      value={currentPassword}
+                      onChange={setCurrentPassword}
+                      onBlur={() => setPwdTouched((t) => ({ ...t, current: true }))}
+                      placeholder="Enter your current password"
+                      error={pwdTouched.current ? currPwdError : null}
+                    />
+                  ) : null}
                   <div>
                     <FormInput
                       id="acct-new-pwd"

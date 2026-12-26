@@ -5,7 +5,7 @@ import {
   ProductImageRecord,
 } from '../types';
 
-export const LOGO_URL = '/assets/aistudio/image_660cf042.png';
+export const LOGO_URL = '/assets/karar-matab-logo-nobg.png';
 
 export const HERO_IMAGE_URL =
   '/src/assets/images/hero_slide1_cutout.png';

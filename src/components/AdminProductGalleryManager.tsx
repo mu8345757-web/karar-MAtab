@@ -49,7 +49,7 @@ import {
   X,
   ZoomIn,
 } from 'lucide-react';
-import { HEALTH_CATEGORIES, resolveProductGallery } from '../data/catalog';
+import { HEALTH_CATEGORIES, LOGO_URL, resolveProductGallery } from '../data/catalog';
 import { computeLowStockAlerts } from '../services/adminAnalytics';
 import {
   loadAdminDarkMode,
@@ -1112,14 +1112,12 @@ export const AdminProductGalleryManager: React.FC<
             <div className="relative z-10 flex flex-col gap-6 max-w-lg my-auto py-4">
               {/* Top Brand Lockup */}
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-[#054223]/90 border border-[#cfa43b]/40 p-1.5 flex items-center justify-center shrink-0 shadow-sm">
-                  <ResilientImage
-                    src="/assets/aistudio/image_660cf042.png"
-                    alt="Karar Matab Crest"
-                    className="w-full h-full object-contain"
-                    fallbackLabel="KM"
-                  />
-                </div>
+                <ResilientImage
+                  src={LOGO_URL}
+                  alt="Karar Matab Crest"
+                  className="w-11 h-11 object-contain shrink-0 bg-transparent"
+                  fallbackLabel="KM"
+                />
                 <div className="h-10 w-[1px] bg-[#cfa43b]/55" />
                 <div>
                   <div className="font-display-serif text-2xl sm:text-[28px] font-bold tracking-tight leading-none">
@@ -1223,9 +1221,9 @@ export const AdminProductGalleryManager: React.FC<
                   <span className="h-[1px] flex-1 bg-[#cfa43b]/70" />
                   <div className="w-10 h-10 flex items-center justify-center">
                     <ResilientImage
-                      src="/assets/aistudio/image_660cf042.png"
+                      src={LOGO_URL}
                       alt="Karar Matab Logo"
-                      className="w-9 h-9 object-contain"
+                      className="w-9 h-9 object-contain bg-transparent"
                       fallbackLabel="KM"
                     />
                   </div>
@@ -1441,14 +1439,12 @@ export const AdminProductGalleryManager: React.FC<
             {/* Brand Header */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-2xl bg-[#e3f4ec] flex items-center justify-center p-1.5 shrink-0 border border-[#b2e2cd]">
-                  <ResilientImage
-                    src="/assets/aistudio/image_660cf042.png"
-                    alt="Karar Matab Logo"
-                    className="w-full h-full object-contain"
-                    fallbackLabel="KM"
-                  />
-                </div>
+                <ResilientImage
+                  src={LOGO_URL}
+                  alt="Karar Matab Logo"
+                  className="w-9 h-9 object-contain shrink-0 bg-transparent"
+                  fallbackLabel="KM"
+                />
                 <div className="leading-tight">
                   <h1 className="font-extrabold text-base text-[#101f16] tracking-tight">
                     Karar Matab

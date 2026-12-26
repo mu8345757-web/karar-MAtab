@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { HEALTH_CATEGORIES } from '../data/catalog';
 import { CategoryFilter } from '../types';
 
@@ -76,35 +77,53 @@ export const CategoryStrip: React.FC<CategoryStripProps> = ({
 }) => {
   const isUrdu = language === 'ur';
   return (
-    <section className="w-full bg-white py-7 sm:py-8">
+    <section className="w-full bg-white py-7 sm:py-8 overflow-hidden">
       <div className="max-w-5xl mx-auto px-4 sm:px-8 flex flex-col items-center gap-6">
-        <h2 className="text-xl sm:text-2xl font-extrabold text-[#101f16] text-center">
+        <motion.h2
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.35 }}
+          className="text-xl sm:text-2xl font-extrabold text-[#101f16] text-center"
+        >
           {isUrdu ? 'صحت کی قسم کے مطابق خریدیں' : 'Shop by Health Category'}
-        </h2>
+        </motion.h2>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-5 w-full">
-          {HEALTH_CATEGORIES.map((cat) => {
+          {HEALTH_CATEGORIES.map((cat, idx) => {
             const isSelected = activeCategory === cat.filterCategory;
             return (
-              <button
+              <motion.button
                 key={cat.id}
                 type="button"
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{
+                  duration: 0.32,
+                  delay: idx * 0.05,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                whileHover={{ y: -4 }}
+                whileTap={{ scale: 0.96 }}
                 onClick={() => onSelectCategory(cat.filterCategory)}
                 className="group flex flex-col items-center gap-2.5 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#054223] rounded-xl p-1"
               >
                 <div
-                  className={`w-24 h-24 rounded-full flex items-center justify-center transition-all duration-200 border ${
+                  className={`w-24 h-24 rounded-full flex items-center justify-center transition-all duration-300 border ${
                     isSelected
-                      ? 'bg-[#cde6d4] border-[#054223] scale-105 shadow-sm'
-                      : 'bg-[#e3f1e6] border-transparent group-hover:bg-[#d5ebda] group-hover:scale-105'
+                      ? 'bg-[#cde6d4] border-[#054223] scale-105 shadow-md'
+                      : 'bg-[#e3f1e6] border-transparent group-hover:bg-[#d5ebda] group-hover:shadow-md group-hover:scale-105'
                   }`}
                 >
-                  <CategoryIconSvg id={cat.id} />
+                  <div className="transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
+                    <CategoryIconSvg id={cat.id} />
+                  </div>
                 </div>
                 <span className="text-xs sm:text-[13px] font-bold text-[#101f16] group-hover:text-[#054223] transition-colors">
                   {isUrdu ? CAT_UR_TITLES[cat.id] || cat.title : cat.title}
                 </span>
-              </button>
+              </motion.button>
             );
           })}
         </div>

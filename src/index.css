@@ -105,6 +105,26 @@
   }
 }
 
+@keyframes kmFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes kmSlideRight {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 @keyframes kmSkeletonPulse {
   0% {
     opacity: 0.6;
@@ -125,8 +145,40 @@
   animation: kmHeroEntrance 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+.animate-km-float {
+  animation: kmFloat 4.8s ease-in-out infinite;
+}
+
+.animate-km-slide-right {
+  animation: kmSlideRight 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 .animate-counter-bounce {
   animation: kmCounterBounce 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.km-btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+.km-btn-shine::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.38) 50%,
+    transparent 100%
+  );
+  transition: left 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.km-btn-shine:hover::after {
+  left: 140%;
 }
 
 .skeleton-shimmer {
@@ -137,11 +189,13 @@
 
 /* Product Card Interactive Lift & Zoom */
 .km-product-card {
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.28s ease;
 }
 .km-product-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 12px 28px -6px rgba(5, 66, 35, 0.12);
+  box-shadow: 0 14px 28px -8px rgba(5, 66, 35, 0.14);
 }
 .km-product-card img {
   transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
@@ -180,7 +234,7 @@ html.km-dark main button img {
 }
 
 html.km-dark .km-logo-badge {
-  background-color: #ffffff !important;
+  background-color: transparent !important;
 }
 
 html.km-dark .text-\[\#101f16\],

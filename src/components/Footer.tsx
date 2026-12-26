@@ -63,14 +63,12 @@ export const Footer: React.FC<FooterProps> = ({
               onClick={() => onSelectNav('home')}
               className="flex items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c431] rounded"
             >
-              <div className="w-11 h-11 rounded-full bg-white km-logo-badge border-2 border-[#d4e1d8] p-1.5 shadow-sm overflow-hidden flex items-center justify-center shrink-0">
-                <ResilientImage
-                  src={LOGO_URL}
-                  alt="Karar Matab Logo"
-                  className="w-full h-full object-contain object-right"
-                  fallbackLabel="KM"
-                />
-              </div>
+              <ResilientImage
+                src={LOGO_URL}
+                alt="Karar Matab Logo"
+                className="w-10 h-10 object-contain shrink-0 bg-transparent"
+                fallbackLabel="KM"
+              />
               <div className="flex flex-col leading-none">
                 <span className="text-lg font-extrabold text-white tracking-tight">
                   {isUrdu ? 'قرار مطب' : 'Karar Matab'}
