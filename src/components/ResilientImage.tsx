@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Leaf } from 'lucide-react';
 
 interface ResilientImageProps {
   src: string;
@@ -10,6 +9,8 @@ interface ResilientImageProps {
   onClick?: React.MouseEventHandler<HTMLImageElement>;
 }
 
+const FALLBACK_HERBAL_IMAGE = 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?auto=format&fit=crop&w=800&q=80';
+
 export const ResilientImage: React.FC<ResilientImageProps> = ({
   src,
   alt,
@@ -18,35 +19,22 @@ export const ResilientImage: React.FC<ResilientImageProps> = ({
   style,
   onClick,
 }) => {
-  const [hasError, setHasError] = useState(false);
+  const [imgSrc, setImgSrc] = useState(src);
 
   useEffect(() => {
-    setHasError(false);
+    setImgSrc(src || FALLBACK_HERBAL_IMAGE);
   }, [src]);
-
-  if (hasError || !src) {
-    return (
-      <div
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#e6f8ea] via-[#d5e7d9] to-[#cfe6d2] text-[#0b4d2c] p-3 text-center ${className}`}
-        role="img"
-        aria-label={alt}
-      >
-        <Leaf className="w-7 h-7 opacity-75 mb-1 shrink-0" />
-        {fallbackLabel ? (
-          <span className="text-[11px] font-semibold leading-tight line-clamp-2 max-w-[140px]">
-            {fallbackLabel}
-          </span>
-        ) : null}
-      </div>
-    );
-  }
 
   return (
     <img
-      src={src}
+      src={imgSrc}
       alt={alt}
       referrerPolicy="no-referrer"
-      onError={() => setHasError(true)}
+      onError={() => {
+        if (imgSrc !== FALLBACK_HERBAL_IMAGE) {
+          setImgSrc(FALLBACK_HERBAL_IMAGE);
+        }
+      }}
       onClick={onClick}
       style={style}
       className={className}

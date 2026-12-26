@@ -55,7 +55,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
       <div className="max-w-5xl mx-auto px-4 sm:px-8 py-8 sm:py-10">
         {!order ? (
           <div className="rounded-2xl border border-[#dce6de] bg-white p-10 text-center flex flex-col items-center gap-3">
-            <ShoppingBag className="w-10 h-10 text-[#0b4a26]" />
+            <ShoppingBag className="w-10 h-10 text-[#054223]" />
             <h2 className="text-lg font-extrabold text-[#101f16]">
               No order summary available yet
             </h2>
@@ -66,7 +66,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
               <button
                 type="button"
                 onClick={onGoToCheckout}
-                className="px-5 py-2.5 rounded-lg bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs font-bold"
+                className="px-5 py-2.5 rounded-lg bg-[#054223] hover:bg-[#032e18] text-white text-xs font-bold"
               >
                 Go to Basket &amp; Checkout
               </button>
@@ -84,9 +84,9 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
             {/* Top Status Card */}
             <div className="rounded-2xl border border-[#96d5a9] bg-[#f3f8f4] p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3.5">
-                <CheckCircle2 className="w-8 h-8 text-[#0b4a26] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-8 h-8 text-[#054223] shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#0b4a26]">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#054223]">
                     Order Confirmation · {order.status ?? 'Awaiting Confirmation'}
                   </span>
                   <div className="flex flex-wrap items-center gap-2.5 mt-0.5">
@@ -104,7 +104,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
                         setCopiedId(true);
                         setTimeout(() => setCopiedId(false), 2500);
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#0b4a26] hover:bg-[#08381c] text-white text-[11px] font-extrabold transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#054223] hover:bg-[#032e18] text-white text-[11px] font-extrabold transition-colors"
                     >
                       {copiedId ? (
                         <>
@@ -131,7 +131,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
                   <button
                     type="button"
                     onClick={() => onTrackOrder(order.orderId)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs font-bold"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#054223] hover:bg-[#032e18] text-white text-xs font-bold"
                   >
                     <Truck className="w-4 h-4" />
                     <span>Track Order</span>
@@ -140,9 +140,9 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-white border border-[#cbd5ce] hover:border-[#0b4a26] text-xs font-bold text-[#101f16] w-fit"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-white border border-[#cbd5ce] hover:border-[#054223] text-xs font-bold text-[#101f16] w-fit"
                 >
-                  <Printer className="w-4 h-4 text-[#0b4a26]" />
+                  <Printer className="w-4 h-4 text-[#054223]" />
                   <span>Print Summary</span>
                 </button>
               </div>
@@ -152,7 +152,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
               {/* Left: Itemized Products */}
               <div className="lg:col-span-7 rounded-2xl bg-white border border-[#dce6de] p-5 sm:p-6 flex flex-col gap-4">
                 <h3 className="text-base font-extrabold text-[#101f16] flex items-center gap-2 pb-3 border-b border-[#e3ece5]">
-                  <PackageCheck className="w-4 h-4 text-[#0b4a26]" />
+                  <PackageCheck className="w-4 h-4 text-[#054223]" />
                   <span>Ordered Herbal Products ({order.items.length})</span>
                 </h3>
 
@@ -171,7 +171,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
                             fallbackLabel={item.title}
                           />
                         ) : (
-                          <div className="w-14 h-14 rounded-lg bg-[#e3f1e6] text-[#0b4a26] flex items-center justify-center shrink-0">
+                          <div className="w-14 h-14 rounded-lg bg-[#e3f1e6] text-[#054223] flex items-center justify-center shrink-0">
                             <ShoppingBag className="w-5 h-5" />
                           </div>
                         )}
@@ -190,7 +190,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
                         </div>
                       </div>
 
-                      <span className="text-sm font-extrabold text-[#0b4a26] tabular-nums shrink-0">
+                      <span className="text-sm font-extrabold text-[#054223] tabular-nums shrink-0">
                         Rs. {(item.price * item.quantity).toLocaleString()}
                       </span>
                     </div>
@@ -202,7 +202,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
               <div className="lg:col-span-5 flex flex-col gap-5">
                 <div className="rounded-2xl bg-white border border-[#dce6de] p-5 sm:p-6 flex flex-col gap-3">
                   <h3 className="text-base font-extrabold text-[#101f16] flex items-center gap-2 pb-2.5 border-b border-[#e3ece5]">
-                    <MapPin className="w-4 h-4 text-[#0b4a26]" />
+                    <MapPin className="w-4 h-4 text-[#054223]" />
                     <span>Delivery &amp; Payment Details</span>
                   </h3>
 
@@ -227,16 +227,16 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
                     </div>
                     <div className="flex justify-between gap-3 pt-2 border-t border-[#eff4f0]">
                       <span className="text-[#707971] inline-flex items-center gap-1">
-                        <CreditCard className="w-3.5 h-3.5 text-[#0b4a26]" />
+                        <CreditCard className="w-3.5 h-3.5 text-[#054223]" />
                         Payment Method
                       </span>
-                      <span className="font-extrabold text-[#0b4a26]">
+                      <span className="font-extrabold text-[#054223]">
                         {order.paymentMethod}
                       </span>
                     </div>
                     <div className="flex justify-between gap-3">
                       <span className="text-[#707971] inline-flex items-center gap-1">
-                        <Truck className="w-3.5 h-3.5 text-[#0b4a26]" />
+                        <Truck className="w-3.5 h-3.5 text-[#054223]" />
                         Estimated Dispatch
                       </span>
                       <span className="font-semibold text-[#101f16]">
@@ -257,14 +257,14 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
                     </span>
                   </div>
                   {order.discount > 0 ? (
-                    <div className="flex justify-between text-[#0b4a26] font-bold">
+                    <div className="flex justify-between text-[#054223] font-bold">
                       <span>Promo Discount</span>
                       <span>- Rs. {order.discount.toLocaleString()}</span>
                     </div>
                   ) : null}
                   <div className="flex justify-between text-[#404942]">
                     <span>Delivery Fee</span>
-                    <span className="font-bold text-[#0b4a26]">
+                    <span className="font-bold text-[#054223]">
                       {order.deliveryFee === 0
                         ? 'FREE'
                         : `Rs. ${order.deliveryFee.toLocaleString()}`}
@@ -272,7 +272,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
                   </div>
                   <div className="flex justify-between text-base font-extrabold text-[#101f16] pt-2.5 border-t border-[#dfd4aa]">
                     <span>Total Amount</span>
-                    <span className="text-[#0b4a26]">
+                    <span className="text-[#054223]">
                       Rs. {order.total.toLocaleString()}
                     </span>
                   </div>
@@ -282,7 +282,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({
                   <button
                     type="button"
                     onClick={onOpenAccountOrders}
-                    className="flex-1 py-3 px-4 rounded-lg bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs font-bold"
+                    className="flex-1 py-3 px-4 rounded-lg bg-[#054223] hover:bg-[#032e18] text-white text-xs font-bold"
                   >
                     View in My Orders
                   </button>

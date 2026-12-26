@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { HERO_SLIDES } from '../data/catalog';
+import { PWAInstallButton } from './PWAInstallButton';
 import { ResilientImage } from './ResilientImage';
 
 interface HeroSectionProps {
@@ -32,7 +33,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     <section
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className="relative w-full bg-gradient-to-r from-[#064220] via-[#084722] to-[#084722] text-white overflow-hidden"
+      className="relative w-full bg-gradient-to-r from-[#054223] via-[#07502b] to-[#054223] text-white overflow-hidden"
     >
       {/* Left Carousel Arrow */}
       <button
@@ -60,12 +61,18 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         <ChevronRight className="w-5 h-5" />
       </button>
 
-      <div className="max-w-6xl mx-auto px-12 sm:px-14 py-5 sm:py-6 grid grid-cols-1 lg:grid-cols-12 items-center gap-4 lg:gap-6 min-h-[296px]">
-        {/* Left: Bold Headline + Scalloped 25% Off Seal + Two Buttons */}
-        <div className="lg:col-span-5 flex flex-col items-start gap-5 z-10">
+      <div className="max-w-6xl mx-auto px-12 sm:px-14 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 items-center gap-5 lg:gap-6 min-h-[300px]">
+        {/* Left: Brand Headline + Scalloped Discount Seal + Action Buttons */}
+        <div className="lg:col-span-5 flex flex-col items-start gap-4 z-10">
+          <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#f6c431]">
+            {isUrdu
+              ? 'قرار مطب — خالص یونانی جڑی بوٹیوں کی دیکھ بھال'
+              : 'Karar Matab — Pure Unani Herbal Care'}
+          </span>
+
           <div className="flex flex-wrap items-center gap-4 sm:gap-5">
             <h1 className="font-display-serif text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-white leading-[1.08] tracking-tight">
-              {isUrdu ? 'خالص یونانی جڑی بوٹیاں،' : activeSlide.titleLine1}
+              {isUrdu ? 'خالص حکمت،' : activeSlide.titleLine1}
               <br />
               {isUrdu ? 'مستند شفا' : activeSlide.titleLine2}
             </h1>
@@ -96,22 +103,22 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </div>
           </div>
 
-          {/* Action Buttons */}
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={onShopDeals}
               className="px-4 sm:px-5 py-2.5 rounded-md bg-[#f6c431] hover:bg-[#ffdb66] text-[#101f16] text-xs sm:text-sm font-extrabold transition-colors shadow-sm whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
-              {isUrdu ? 'ہربل ڈیلز دیکھیں' : 'Shop Herbal Deals'}
+              {isUrdu ? 'ہربل دوائیں دیکھیں' : 'Shop Formulations'}
             </button>
             <button
               type="button"
               onClick={onBookConsult}
-              className="px-4 sm:px-5 py-2.5 rounded-md bg-[#073a1d] hover:bg-[#0c562c] text-white border border-[#f6c431]/70 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c431]"
+              className="px-4 sm:px-5 py-2.5 rounded-md bg-[#032e18] hover:bg-[#085c30] text-white border border-[#f6c431]/70 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c431]"
             >
-              {isUrdu ? 'آج ہی علاج بک کریں' : 'Book Your Remedy Session'}
+              {isUrdu ? 'حکیم سے مشورہ' : 'Consult a Hakeem'}
             </button>
+            <PWAInstallButton language={language} variant="card" />
           </div>
         </div>
 

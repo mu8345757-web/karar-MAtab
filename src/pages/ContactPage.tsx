@@ -104,7 +104,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left: Contact Cards */}
           <div className="lg:col-span-5 flex flex-col gap-4">
-            <div className="rounded-2xl bg-[#0b4a26] text-white p-6 flex flex-col gap-4">
+            <div className="rounded-2xl bg-[#054223] text-white p-6 flex flex-col gap-4">
               <h2 className="font-display-serif text-xl sm:text-2xl font-extrabold">
                 Dawakhana &amp; Support Desk
               </h2>
@@ -156,7 +156,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
             </div>
 
             <div className="rounded-2xl bg-[#f3edd6] border border-[#e5dcb8] p-5 flex flex-col gap-3">
-              <div className="flex items-center gap-2 text-sm font-extrabold text-[#0b4a26]">
+              <div className="flex items-center gap-2 text-sm font-extrabold text-[#054223]">
                 <MessageCircle className="w-4 h-4" />
                 <span>Need Personalized Mizaj Consultation?</span>
               </div>
@@ -178,9 +178,9 @@ export const ContactPage: React.FC<ContactPageProps> = ({
             {validatedInquiry ? (
               <div className="rounded-xl border border-[#96d5a9] bg-[#f3f8f4] p-6 flex flex-col gap-4">
                 <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-6 h-6 text-[#0b4a26] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-6 h-6 text-[#054223] shrink-0 mt-0.5" />
                   <div>
-                    <h2 className="text-base sm:text-lg font-extrabold text-[#0b4a26]">
+                    <h2 className="text-base sm:text-lg font-extrabold text-[#054223]">
                       Inquiry Received
                     </h2>
                     <p className="text-xs sm:text-sm text-[#404942] mt-1">
@@ -241,7 +241,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                       setMessage('');
                       setTouched({});
                     }}
-                    className="w-fit px-5 py-2.5 rounded-lg bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs font-bold"
+                    className="w-fit px-5 py-2.5 rounded-lg bg-[#054223] hover:bg-[#032e18] text-white text-xs font-bold"
                   >
                     Send Another Inquiry
                   </button>
@@ -316,7 +316,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                         id="contact-topic"
                         value={topic}
                         onChange={(e) => setTopic(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-[#cbd5ce] bg-white text-sm text-[#101f16] focus:outline-none focus:border-[#0b4a26]"
+                        className="w-full px-3.5 py-2.5 rounded-lg border border-[#cbd5ce] bg-white text-sm text-[#101f16] focus:outline-none focus:border-[#054223]"
                       >
                         <option>Remedy &amp; Dosage Guidance</option>
                         <option>Order &amp; COD Delivery Support</option>
@@ -357,7 +357,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                       className={`w-full px-3.5 py-2.5 rounded-lg bg-white text-sm text-[#101f16] placeholder:text-[#707971] border focus:outline-none ${
                         touched.message && messageError
                           ? 'border-[#ba1a1a] focus:border-[#ba1a1a]'
-                          : 'border-[#cbd5ce] focus:border-[#0b4a26]'
+                          : 'border-[#cbd5ce] focus:border-[#054223]'
                       }`}
                     />
                     {touched.message && messageError ? (
@@ -370,7 +370,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full sm:w-fit px-6 py-3 rounded-lg bg-[#0b4a26] hover:bg-[#08381c] disabled:opacity-60 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-xs"
+                    className="w-full sm:w-fit px-6 py-3 rounded-lg bg-[#054223] hover:bg-[#032e18] disabled:opacity-60 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-xs"
                   >
                     <Send className="w-4 h-4" />
                     <span>{isSubmitting ? 'Sending...' : 'Send Message'}</span>

@@ -20,22 +20,22 @@ interface AboutPageProps {
 
 const QUALITY_PILLARS = [
   {
-    icon: <Leaf className="w-5 h-5 text-[#0b4a26]" />,
+    icon: <Leaf className="w-5 h-5 text-[#054223]" />,
     title: 'Single-Origin Botanicals',
     text: 'Wild-harvested Kashmiri saffron, Yemeni Sidr honey, triple-sieved Ispaghol, and mountain Shilajit vetted before milling.',
   },
   {
-    icon: <FlaskConical className="w-5 h-5 text-[#0b4a26]" />,
+    icon: <FlaskConical className="w-5 h-5 text-[#054223]" />,
     title: 'Copper-Alembic Distillation',
     text: 'Traditional slow steam distillation preserves volatile floral essences in Arq-e-Gulab, Kasni, and Mako distillates.',
   },
   {
-    icon: <ShieldCheck className="w-5 h-5 text-[#0b4a26]" />,
+    icon: <ShieldCheck className="w-5 h-5 text-[#054223]" />,
     title: 'Zero Synthetic Steroids',
     text: 'Every Majoon, Safoof, and Kushta is strictly free from synthetic painkillers, steroids, and heavy-metal adulterants.',
   },
   {
-    icon: <Award className="w-5 h-5 text-[#0b4a26]" />,
+    icon: <Award className="w-5 h-5 text-[#054223]" />,
     title: 'Hakeem-Supervised Batches',
     text: 'Prepared in measured small batches aligned with classical Qarabadeen texts under qualified Tibb-e-Unani practitioners.',
   },
@@ -81,7 +81,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
       <section className="max-w-6xl mx-auto px-4 sm:px-8 py-10 sm:py-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-6 flex flex-col gap-4">
-            <span className="text-xs font-extrabold text-[#0b4a26] uppercase tracking-wider">
+            <span className="text-xs font-extrabold text-[#054223] uppercase tracking-wider">
               Our Hikmat Heritage
             </span>
             <h2 className="font-display-serif text-2xl sm:text-3xl font-extrabold text-[#101f16] leading-tight">
@@ -98,7 +98,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               <button
                 type="button"
                 onClick={onBackHome}
-                className="px-5 py-2.5 rounded-lg bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5"
+                className="px-5 py-2.5 rounded-lg bg-[#054223] hover:bg-[#032e18] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5"
               >
                 <span>Explore Formulations</span>
                 <ArrowRight className="w-4 h-4" />
@@ -115,7 +115,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           </div>
 
           <div className="lg:col-span-6">
-            <div className="rounded-2xl bg-[#0b4a26] p-6 sm:p-8 flex flex-col items-center justify-center gap-4 shadow-md">
+            <div className="rounded-2xl bg-[#054223] p-6 sm:p-8 flex flex-col items-center justify-center gap-4 shadow-md">
               <ResilientImage
                 src={HERO_SLIDES[1].image}
                 alt="Karar Matab classical Arqiyat bottles, brass mortar, and Majoon jars"
@@ -200,7 +200,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           <button
             type="button"
             onClick={onOpenContact}
-            className="text-xs font-extrabold text-[#0b4a26] hover:underline inline-flex items-center gap-1 w-fit"
+            className="text-xs font-extrabold text-[#054223] hover:underline inline-flex items-center gap-1 w-fit"
           >
             <span>Have questions? Contact Our Dawakhana</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -213,7 +213,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               key={item.step}
               className="rounded-2xl bg-[#f3edd6]/65 border border-[#e5dcb8] p-5 flex flex-col gap-2"
             >
-              <div className="flex items-center gap-2 text-sm font-extrabold text-[#0b4a26]">
+              <div className="flex items-center gap-2 text-sm font-extrabold text-[#054223]">
                 <BadgeCheck className="w-4 h-4 shrink-0" />
                 <span>{item.step}</span>
               </div>

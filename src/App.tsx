@@ -1,18 +1,43 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { ArrowLeftRight, CheckCircle2, Crown, Globe, Mic, ShoppingBag, Store } from 'lucide-react';
+import { AIRecommendationsStrip } from './components/AIRecommendationsStrip';
 import { AdminProductGalleryManager } from './components/AdminProductGalleryManager';
 import { CategoryStrip } from './components/CategoryStrip';
+import { CompareProductsModal } from './components/CompareProductsModal';
 import { CustomBasketSection } from './components/CustomBasketSection';
 import { DealsSection } from './components/DealsSection';
 import { ExpressCheckoutModal } from './components/ExpressCheckoutModal';
-import { FlashSaleBanner } from './components/FlashSaleBanner';
+import { FloatingAiAssistant } from './components/FloatingAiAssistant';
+import { FloatingLiveChat } from './components/FloatingLiveChat';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
+import { MembershipSubscriptionsModal } from './components/MembershipSubscriptionsModal';
+import { MiniCartDrawer } from './components/MiniCartDrawer';
+import { NaturalRemediesSection } from './components/NaturalRemediesSection';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { PageBanner } from './components/PageBanner';
 import { ProductCatalogSection } from './components/ProductCatalogSection';
+import { RecentlyViewedSection } from './components/RecentlyViewedSection';
+import { ResilientImage } from './components/ResilientImage';
+import { SmartVoiceSearchModal } from './components/SmartVoiceSearchModal';
+import { SplashScreen } from './components/SplashScreen';
 import { TrustAndSaverSection } from './components/TrustAndSaverSection';
-import { UpcomingSection } from './components/UpcomingSection';
+import { VendorPortalModal } from './components/VendorPortalModal';
+import {
+  DEFAULT_CURRENCY_RATES,
+  getTextDirection,
+  type SupportedCurrency,
+  type SupportedLanguage,
+} from './services/advanced2026Math';
+import {
+  loadCurrencyRates,
+  loadSelectedCurrency,
+  loadSelectedLanguage,
+  recordProductView,
+  saveSelectedCurrency,
+  saveSelectedLanguage,
+} from './services/advanced2026Service';
 import { ALL_PRODUCTS, HEALTH_CATEGORIES } from './data/catalog';
 import { AboutPage } from './pages/AboutPage';
 import { AccountPage } from './pages/AccountPage';
@@ -30,17 +55,26 @@ import { SignupPage } from './pages/SignupPage';
 import { TrackOrderPage } from './pages/TrackOrderPage';
 import { getSupabaseClient } from './lib/supabase';
 import {
+  DEFAULT_ADMIN_EMAIL,
   addAddressToSupabase,
   deleteAddressFromSupabase,
   deleteProductFromSupabase,
   fetchCustomerAccountData,
   fetchProductGalleriesFromSupabase,
+  markAbandonedCartRecoveredInSupabase,
   saveCustomerProfileToSupabase,
   saveProductToSupabase,
   setDefaultAddressInSupabase,
   signOutWithSupabase,
+  syncAbandonedCartToSupabase,
+  updateAddressInSupabase,
   updateOrderStatusInSupabase,
 } from './services/api';
+import {
+  generateTrackingNumber,
+  upsertShipmentForOrder,
+} from './services/shippingService';
+import { loadBundles, saveBundles } from './services/storeExtras';
 import {
   AccountTab,
   BasketPackage,
@@ -146,6 +180,8 @@ function routeToHash(route: PageRoute): string {
       return '#/contact';
     case 'info':
       return `#/info/${route.topic}`;
+    case 'wishlist':
+      return '#/wishlist';
   }
 }
 
@@ -220,6 +256,7 @@ function parseHashToRoute(hash: string): PageRoute {
   if (segment === 'admin') return { type: 'admin' };
   if (segment === 'about') return { type: 'about' };
   if (segment === 'contact') return { type: 'contact' };
+  if (segment === 'wishlist') return { type: 'wishlist' };
   if (segment === 'info' && param) {
     if (param === 'about') return { type: 'about' };
     if (param === 'contact') return { type: 'contact' };
@@ -229,6 +266,7 @@ function parseHashToRoute(hash: string): PageRoute {
 }
 
 export default function App() {
+  const [showSplash, setShowSplash] = useState(true);
   const [route, setRoute] = useState<PageRoute>(() =>
     parseHashToRoute(window.location.hash)
   );
@@ -269,6 +307,124 @@ export default function App() {
       document.documentElement.classList.remove('km-dark');
     }
   }, [isDarkMode, route.type]);
+
+  const [wishlistIds, setWishlistIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('karar_wishlist');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('karar_wishlist', JSON.stringify(wishlistIds));
+    } catch {}
+  }, [wishlistIds]);
+
+  const toggleWishlist = (productId: string) => {
+    setWishlistIds((prev) =>
+      prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]
+    );
+    showToast('Wishlist Updated', 'Saved to your favorite remedies');
+  };
+
+  const [isMiniCartOpen, setIsMiniCartOpen] = useState(false);
+  const [isCompareOpen, setIsCompareOpen] = useState(false);
+  const [isSmartSearchOpen, setIsSmartSearchOpen] = useState(false);
+  const [isMembershipOpen, setIsMembershipOpen] = useState(false);
+  const [isVendorPortalOpen, setIsVendorPortalOpen] = useState(false);
+  const [selectedCurrency, setSelectedCurrency] = useState<SupportedCurrency>(() => loadSelectedCurrency());
+  const [advLanguage, setAdvLanguage] = useState<SupportedLanguage>(() => loadSelectedLanguage());
+  const currencyRates = useMemo(() => loadCurrencyRates() || DEFAULT_CURRENCY_RATES, [isSmartSearchOpen, route.type]);
+
+  useEffect(() => {
+    document.documentElement.dir = getTextDirection(advLanguage);
+    document.documentElement.lang = advLanguage;
+  }, [advLanguage]);
+
+  useEffect(() => {
+    if (route.type === 'product') {
+      recordProductView(route.productId);
+    }
+  }, [route]);
+
+  const [savedForLater, setSavedForLater] = useState<CartItem[]>(() => {
+    try {
+      const raw = localStorage.getItem('karar_saved_for_later');
+      return raw ? (JSON.parse(raw) as CartItem[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('karar_saved_for_later', JSON.stringify(savedForLater));
+    } catch {}
+  }, [savedForLater]);
+
+  const [compareIds, setCompareIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('karar_compare_ids');
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('karar_compare_ids', JSON.stringify(compareIds));
+    } catch {}
+  }, [compareIds]);
+
+  const toggleCompare = (productId: string) => {
+    setCompareIds((prev) => {
+      if (prev.includes(productId)) {
+        showToast('Removed from Compare', 'Updated comparison list');
+        return prev.filter((id) => id !== productId);
+      }
+      if (prev.length >= 4) {
+        showToast('Compare Limit Reached', 'Maximum 4 products can be compared');
+        return prev;
+      }
+      showToast('Added to Compare', `${prev.length + 1}/4 selected`);
+      return [...prev, productId];
+    });
+  };
+
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('karar_recently_viewed');
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        'karar_recently_viewed',
+        JSON.stringify(recentlyViewedIds)
+      );
+    } catch {}
+  }, [recentlyViewedIds]);
+
+  const [abandonedCartSnapshot, setAbandonedCartSnapshot] = useState<CartItem[]>(
+    () => {
+      try {
+        const raw = localStorage.getItem('karar_abandoned_cart_v1');
+        if (!raw) return [];
+        const parsed = JSON.parse(raw) as { items?: CartItem[] };
+        return Array.isArray(parsed?.items) ? parsed.items : [];
+      } catch {
+        return [];
+      }
+    }
+  );
 
   const [expressCheckoutItems, setExpressCheckoutItems] = useState<
     CartItem[] | null
@@ -311,6 +467,12 @@ export default function App() {
       // ignore
     }
   }, [catalogProducts]);
+
+  const [bundles, setBundles] = useState<BasketPackage[]>(() => loadBundles());
+  const handleUpdateBundles = (next: BasketPackage[]) => {
+    setBundles(next);
+    saveBundles(next);
+  };
 
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
@@ -388,11 +550,28 @@ export default function App() {
       }
       setAddresses(data.addresses);
       if (data.orders.length > 0) {
+        const emailForTag =
+          (data.profile?.email || fallbackEmail || '').trim().toLowerCase() ||
+          undefined;
         setOrders((prev) => {
           const map = new Map<string, OrderReceipt>();
           prev.forEach((o) => map.set(o.orderId, o));
-          data.orders.forEach((o) => map.set(o.orderId, o));
-          return Array.from(map.values());
+          data.orders.forEach((o) => {
+            const existing = map.get(o.orderId);
+            map.set(o.orderId, {
+              ...o,
+              userId: o.userId || uid,
+              customerEmail:
+                o.customerEmail || emailForTag || existing?.customerEmail,
+            });
+          });
+          const merged = Array.from(map.values());
+          try {
+            localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(merged));
+          } catch {
+            // ignore
+          }
+          return merged;
         });
       }
     };
@@ -579,6 +758,72 @@ export default function App() {
     setCart((prev) => prev.filter((item) => item.id !== id));
   };
 
+  const saveItemForLater = (id: string) => {
+    const target = cart.find((item) => item.id === id);
+    if (!target) return;
+    setCart((prev) => prev.filter((item) => item.id !== id));
+    setSavedForLater((prev) => {
+      const filtered = prev.filter((item) => item.id !== id);
+      return [target, ...filtered];
+    });
+    showToast('Saved for Later', `${target.title} moved out of cart`);
+  };
+
+  const moveSavedItemToCart = (id: string) => {
+    const target = savedForLater.find((item) => item.id === id);
+    if (!target) return;
+    setSavedForLater((prev) => prev.filter((item) => item.id !== id));
+    addToCart(target, target.quantity || 1);
+  };
+
+  const removeSavedItem = (id: string) => {
+    setSavedForLater((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const restoreAbandonedCart = () => {
+    if (abandonedCartSnapshot.length === 0) return;
+    setCart(abandonedCartSnapshot);
+    setAbandonedCartSnapshot([]);
+    try {
+      localStorage.removeItem('karar_abandoned_cart_v1');
+    } catch {}
+    showToast('Cart Restored', 'Your saved items are back in your basket');
+  };
+
+  const dismissAbandonedCart = () => {
+    setAbandonedCartSnapshot([]);
+    try {
+      localStorage.removeItem('karar_abandoned_cart_v1');
+    } catch {}
+  };
+
+  // Abandoned cart snapshot + debounced Supabase sync
+  useEffect(() => {
+    if (cart.length > 0) {
+      try {
+        localStorage.setItem(
+          'karar_abandoned_cart_v1',
+          JSON.stringify({
+            items: cart,
+            updatedAt: Date.now(),
+          })
+        );
+      } catch {}
+    }
+
+    const timer = window.setTimeout(() => {
+      if (authUserId && profile.isSignedIn && profile.email) {
+        void syncAbandonedCartToSupabase({
+          userId: authUserId,
+          email: profile.email,
+          items: cart,
+        });
+      }
+    }, 1200);
+
+    return () => window.clearTimeout(timer);
+  }, [cart, authUserId, profile.isSignedIn, profile.email]);
+
   const handleSelectNav = (nav: NavSectionId) => {
     if (nav === 'home') {
       navigate({ type: 'home' });
@@ -610,6 +855,13 @@ export default function App() {
   };
 
   const handleOpenProduct = (productId: string) => {
+    setRecentlyViewedIds((prev) => {
+      const next = [productId, ...prev.filter((id) => id !== productId)].slice(
+        0,
+        8
+      );
+      return next;
+    });
     navigate({ type: 'product', productId });
   };
 
@@ -811,11 +1063,33 @@ export default function App() {
   const defaultAddress =
     addresses.find((a) => a.isDefault) ?? addresses[0] ?? null;
 
+  const normalizedUserEmail = profile.isSignedIn
+    ? profile.email.trim().toLowerCase()
+    : '';
+
+  const userOrders = useMemo(() => {
+    if (!normalizedUserEmail && !authUserId) {
+      return [];
+    }
+    return orders.filter((ord) => {
+      const orderEmail = (ord.customerEmail ?? '').trim().toLowerCase();
+      if (normalizedUserEmail && orderEmail) {
+        return orderEmail === normalizedUserEmail;
+      }
+      if (authUserId && ord.userId) {
+        return ord.userId === authUserId;
+      }
+      return false;
+    });
+  }, [orders, normalizedUserEmail, authUserId]);
+
   const confirmedOrder =
     route.type === 'order-confirmation'
       ? (route.orderId
-          ? orders.find((o) => o.orderId === route.orderId) ?? orders[0] ?? null
-          : orders[0] ?? null)
+          ? userOrders.find((o) => o.orderId === route.orderId) ??
+            userOrders[0] ??
+            null
+          : userOrders[0] ?? null)
       : null;
 
   const handleAddAddress = async (addr: Omit<CustomerAddress, 'id'>) => {
@@ -863,13 +1137,63 @@ export default function App() {
       await setDefaultAddressInSupabase(authUserId, id);
     }
     setAddresses((prev) =>
-      prev.map((a) => ({ ...a, isDefault: a.id === id }))
+      prev.map((a) => ({
+        ...a,
+        isDefault: a.id === id,
+        isDefaultShipping: a.id === id,
+      }))
     );
-    showToast('Default Address Updated', 'Ready for faster checkout');
+    showToast('Default Shipping Address Updated', 'Ready for faster checkout');
+  };
+
+  const handleSetDefaultBillingAddress = (id: string) => {
+    setAddresses((prev) =>
+      prev.map((a) => ({
+        ...a,
+        isDefaultBilling: a.id === id,
+      }))
+    );
+    showToast('Default Billing Address Updated', 'Applied to future invoices');
+  };
+
+  const handleUpdateAddress = async (
+    id: string,
+    addr: Omit<CustomerAddress, 'id'>
+  ) => {
+    if (authUserId) {
+      const res = await updateAddressInSupabase(authUserId, id, addr);
+      if (res.error) {
+        console.warn('Supabase address update fallback to local:', res.error);
+      }
+    }
+    const wantsDefaultShipping = addr.isDefault || Boolean(addr.isDefaultShipping);
+    const wantsDefaultBilling = Boolean(addr.isDefaultBilling);
+    setAddresses((prev) =>
+      prev.map((a) => {
+        if (a.id === id) {
+          return {
+            ...addr,
+            id,
+            isDefault: wantsDefaultShipping,
+            isDefaultShipping: wantsDefaultShipping,
+            isDefaultBilling: wantsDefaultBilling,
+          };
+        }
+        return {
+          ...a,
+          isDefault: wantsDefaultShipping ? false : a.isDefault,
+          isDefaultShipping: wantsDefaultShipping ? false : a.isDefaultShipping,
+          isDefaultBilling: wantsDefaultBilling ? false : a.isDefaultBilling,
+        };
+      })
+    );
+    showToast('Address Updated', `${addr.label} • ${addr.city}`);
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-[#101f16]">
+    <div className="min-h-screen flex flex-col bg-white text-[#101f16] animate-km-fade">
+      {showSplash ? <SplashScreen onFinished={() => setShowSplash(false)} /> : null}
+
       {route.type !== 'admin' ? (
         <Header
           products={catalogProducts}
@@ -889,8 +1213,11 @@ export default function App() {
           }}
           onOpenProduct={handleOpenProduct}
           cartCount={cartCount}
-          onOpenCartPage={() => navigate({ type: 'checkout' })}
+          onOpenCartPage={() => setIsMiniCartOpen(true)}
+          wishlistCount={wishlistIds.length}
+          onOpenWishlist={() => navigate({ type: 'wishlist' })}
           onOpenConsultPage={() => navigate({ type: 'consultation' })}
+          onOpenBasketBuilder={() => navigate({ type: 'basket-builder' })}
           isSignedIn={isAuthenticated}
           customerName={profile.fullName}
           onOpenLogin={() => navigate({ type: 'login' })}
@@ -904,8 +1231,96 @@ export default function App() {
         />
       ) : null}
 
+      <OfflineIndicator language={language} />
+
       <main className="w-full flex-1 flex flex-col">
-        {route.type === 'home' ? (
+        {route.type === 'wishlist' ? (
+          <div className="max-w-4xl mx-auto px-4 py-8 w-full">
+            <div className="flex items-center justify-between mb-6">
+              <h1 className="text-2xl font-extrabold text-[#054223]">
+                {language === 'ur' ? 'آپ کی پسندیدہ دوائیں (وِش لسٹ)' : 'My Favorite Remedies (Wishlist)'}
+              </h1>
+              <button
+                type="button"
+                onClick={() => navigate({ type: 'home' })}
+                className="text-xs font-bold text-[#054223] hover:underline"
+              >
+                {language === 'ur' ? '← ہوم پر واپس جائیں' : '← Back to Home'}
+              </button>
+            </div>
+            {wishlistIds.length === 0 ? (
+              <div className="bg-[#f6f9f6] rounded-2xl p-12 text-center border border-[#dce6de]">
+                <p className="text-sm font-semibold text-[#505a52] mb-3">
+                  {language === 'ur' ? 'آپ کی وِش لسٹ میں ابھی کوئی دوا شامل نہیں ہے۔' : 'Your wishlist is currently empty.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigate({ type: 'home' })}
+                  className="px-5 py-2.5 bg-[#054223] text-white rounded-lg text-xs font-bold hover:bg-[#032e18]"
+                >
+                  {language === 'ur' ? 'دوائیں تلاش کریں' : 'Explore Formulations'}
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                {wishlistIds.map((id) => {
+                  const product = catalogProducts.find((p) => p.id === id);
+                  if (!product) return null;
+                  return (
+                    <div key={id} className="bg-white rounded-xl p-3 border border-[#dce6de] shadow-sm flex flex-col justify-between gap-3">
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenProduct(product.id)}
+                          className="w-full h-36 rounded-lg overflow-hidden bg-white border border-[#edf2ee] p-2 flex items-center justify-center mb-2"
+                        >
+                          <ResilientImage
+                            src={product.image}
+                            alt={product.imageAlt}
+                            className="w-full h-full object-contain"
+                            fallbackLabel={product.title}
+                          />
+                        </button>
+                        <h3 className="text-xs font-bold text-[#101f16] line-clamp-2">
+                          {product.title} {product.subtitle}
+                        </h3>
+                        <span className="text-xs font-extrabold text-[#054223] block mt-1">
+                          Rs. {product.price.toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            addToCart({
+                              id: product.id,
+                              title: `${product.title} ${product.subtitle}`,
+                              price: product.price,
+                              originalPrice: product.originalPrice,
+                              image: product.image,
+                              packSize: product.packSize,
+                            })
+                          }
+                          className="flex-1 py-1.5 bg-[#054223] hover:bg-[#032e18] text-white text-[11px] font-bold rounded"
+                        >
+                          {language === 'ur' ? 'کارٹ میں ڈالیں' : 'Add to Cart'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleWishlist(product.id)}
+                          className="p-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded border border-red-200"
+                          title="Remove from wishlist"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ) : route.type === 'home' ? (
           <>
             <HeroSection
               language={language}
@@ -922,14 +1337,6 @@ export default function App() {
               onSelectCategory={handleSelectCategory}
             />
 
-            <FlashSaleBanner
-              language={language}
-              onGrabDeals={() => {
-                const el = document.getElementById('deals-section');
-                if (el) el.scrollIntoView({ behavior: 'smooth' });
-              }}
-            />
-
             <DealsSection
               language={language}
               products={catalogProducts}
@@ -937,18 +1344,34 @@ export default function App() {
             />
 
             <CustomBasketSection
+              language={language}
+              bundles={bundles}
               onCustomizeBasket={(basket: BasketPackage) =>
                 navigate({ type: 'basket-builder', basketId: basket.id })
               }
             />
 
+            <NaturalRemediesSection
+              language={language}
+              onOpenArticle={(articleId: string) =>
+                navigate({ type: 'blog', articleId })
+              }
+              onOpenAllRemedies={() => navigate({ type: 'blog' })}
+            />
+
             <TrustAndSaverSection
+              language={language}
               products={catalogProducts}
               onOpenProduct={handleOpenProduct}
             />
 
             <ProductCatalogSection
+              language={language}
               products={catalogProducts}
+              wishlistIds={wishlistIds}
+              onToggleWishlist={toggleWishlist}
+              compareIds={compareIds}
+              onToggleCompare={toggleCompare}
               onAddToCart={(prod) =>
                 addToCart({
                   id: prod.id,
@@ -960,19 +1383,38 @@ export default function App() {
                 })
               }
               onOpenProduct={handleOpenProduct}
+              onBrowseAll={() => handleSelectCategory('All')}
             />
 
-            <UpcomingSection
-              products={catalogProducts}
-              notifiedIds={notifiedIds}
+            <RecentlyViewedSection
+              language={language}
+              products={recentlyViewedIds
+                .map((id) => catalogProducts.find((p) => p.id === id))
+                .filter((p): p is Product => Boolean(p))}
               onOpenProduct={handleOpenProduct}
+              onAddToCart={(prod) =>
+                addToCart({
+                  id: prod.id,
+                  title: `${prod.title} ${prod.subtitle}`,
+                  price: prod.price,
+                  originalPrice: prod.originalPrice,
+                  image: prod.image,
+                  packSize: prod.packSize,
+                })
+              }
+              onClear={() => setRecentlyViewedIds([])}
             />
           </>
         ) : route.type === 'product' && currentProduct ? (
           <ProductDetailPage
             product={currentProduct}
             allProducts={catalogProducts}
+            language={language}
             isNotified={notifiedIds.includes(currentProduct.id)}
+            isWishlisted={wishlistIds.includes(currentProduct.id)}
+            onToggleWishlist={toggleWishlist}
+            isCompared={compareIds.includes(currentProduct.id)}
+            onToggleCompare={toggleCompare}
             onToggleNotify={handleToggleNotify}
             onBackHome={() => navigate({ type: 'home' })}
             onOpenCategory={handleSelectCategory}
@@ -1012,6 +1454,8 @@ export default function App() {
             activeCategory={route.category}
             navId={route.navId}
             searchQuery={searchQuery}
+            wishlistIds={wishlistIds}
+            onToggleWishlist={toggleWishlist}
             onSelectCategory={handleSelectCategory}
             onBackHome={() => navigate({ type: 'home' })}
             onOpenProduct={handleOpenProduct}
@@ -1029,6 +1473,8 @@ export default function App() {
         ) : route.type === 'basket-builder' ? (
           <BasketBuilderPage
             initialBasketId={route.basketId}
+            bundles={bundles}
+            products={catalogProducts}
             onBackHome={() => navigate({ type: 'home' })}
             onAddBasketToCart={(title, price, itemsList, image) => {
               const basketItem: CartItem = {
@@ -1069,15 +1515,34 @@ export default function App() {
         ) : route.type === 'checkout' ? (
           <CheckoutPage
             items={cart}
+            catalogProducts={catalogProducts}
             isSignedIn={isAuthenticated}
             customerProfile={profile}
             defaultAddress={defaultAddress}
+            savedAddresses={addresses}
             onUpdateQuantity={updateCartQuantity}
             onRemoveItem={removeCartItem}
-            onClearCart={() => setCart([])}
+            onClearCart={() => {
+              setCart([]);
+              setAbandonedCartSnapshot([]);
+              try {
+                localStorage.removeItem('karar_abandoned_cart_v1');
+              } catch {}
+              if (authUserId) {
+                void markAbandonedCartRecoveredInSupabase(authUserId);
+              }
+            }}
             onOrderConfirmed={(receipt) => {
+              const stampedReceipt: OrderReceipt = {
+                ...receipt,
+                customerEmail:
+                  receipt.customerEmail?.trim().toLowerCase() ||
+                  normalizedUserEmail ||
+                  undefined,
+                userId: receipt.userId || authUserId || undefined,
+              };
               setOrders((prev) => {
-                const updated = [receipt, ...prev];
+                const updated = [stampedReceipt, ...prev];
                 try {
                   localStorage.setItem(
                     STORAGE_KEYS.ORDERS,
@@ -1089,10 +1554,13 @@ export default function App() {
                 return updated;
               });
               showToast(
-                `Order Confirmed #${receipt.orderId}`,
+                `Order Confirmed #${stampedReceipt.orderId}`,
                 'Saved to your Karar Matab account orders'
               );
-              navigate({ type: 'order-confirmation', orderId: receipt.orderId });
+              navigate({
+                type: 'order-confirmation',
+                orderId: stampedReceipt.orderId,
+              });
             }}
             onGoToSignup={() => {
               setPendingCheckoutAfterAuth(true);
@@ -1119,7 +1587,9 @@ export default function App() {
         ) : route.type === 'track-order' ? (
           <TrackOrderPage
             initialOrderId={route.orderId}
-            orders={orders}
+            orders={userOrders}
+            currentUserEmail={normalizedUserEmail || undefined}
+            currentUserId={authUserId}
             onBackHome={() => navigate({ type: 'home' })}
             onShopMore={() => navigate({ type: 'home' })}
           />
@@ -1135,10 +1605,13 @@ export default function App() {
             }}
             onAuthValidated={({ email, userId }) => {
               if (userId) setAuthUserId(userId);
+              const isAdminEmail =
+                email.trim().toLowerCase() === DEFAULT_ADMIN_EMAIL.toLowerCase();
               setProfile((prev) => ({
                 ...prev,
                 email,
                 isSignedIn: true,
+                role: isAdminEmail ? 'admin' : 'customer',
               }));
               showToast(
                 'Signed In',
@@ -1197,11 +1670,13 @@ export default function App() {
           />
         ) : route.type === 'account' ? (
           <AccountPage
-            initialTab={route.tab ?? 'profile'}
+            initialTab={route.tab ?? 'dashboard'}
             profile={profile}
             addresses={addresses}
-            orders={orders}
+            orders={userOrders}
+            allOrdersForAdmin={orders}
             products={catalogProducts}
+            bundles={bundles}
             onUpdateProfile={async (next) => {
               setProfile(next);
               if (authUserId) {
@@ -1210,16 +1685,44 @@ export default function App() {
               showToast('Profile Updated', 'Customer preferences saved');
             }}
             onAddAddress={handleAddAddress}
+            onUpdateAddress={handleUpdateAddress}
             onDeleteAddress={handleDeleteAddress}
             onSetDefaultAddress={handleSetDefaultAddress}
+            onSetDefaultBillingAddress={handleSetDefaultBillingAddress}
+            onReorderItems={(items) => {
+              items.forEach((it) =>
+                addToCart(
+                  {
+                    id: it.id,
+                    title: it.title,
+                    price: it.price,
+                    originalPrice: it.originalPrice,
+                    image: it.image,
+                    packSize: it.packSize,
+                  },
+                  it.quantity
+                )
+              );
+              if (items.length > 0) {
+                showToast(
+                  'Added to Cart',
+                  `${items.length} item(s) added at current live prices`
+                );
+                setIsMiniCartOpen(true);
+              }
+            }}
             onOpenOrderConfirmation={(orderId) =>
               navigate({ type: 'order-confirmation', orderId })
+            }
+            onTrackOrder={(orderId) =>
+              navigate({ type: 'track-order', orderId })
             }
             onAdminClaimed={handleRefreshProfileRole}
             onSaveProductGallery={handleSaveProductGallery}
             onUpdateProduct={handleUpdateProduct}
             onAddNewProduct={handleAddNewProduct}
             onDeleteProduct={handleDeleteProduct}
+            onUpdateBundles={handleUpdateBundles}
             onUpdateOrderStatus={handleUpdateOrderStatus}
             onRefreshSale={handleRefreshSale}
             onOpenAdmin={() => navigate({ type: 'admin' })}
@@ -1237,6 +1740,7 @@ export default function App() {
           <AdminProductGalleryManager
             profile={profile}
             products={catalogProducts}
+            bundles={bundles}
             orders={orders}
             onGoToLogin={() => navigate({ type: 'login' })}
             onAdminClaimed={handleRefreshProfileRole}
@@ -1244,7 +1748,35 @@ export default function App() {
             onUpdateProduct={handleUpdateProduct}
             onAddNewProduct={handleAddNewProduct}
             onDeleteProduct={handleDeleteProduct}
+            onUpdateBundles={handleUpdateBundles}
             onUpdateOrderStatus={handleUpdateOrderStatus}
+            onOrderTrackingUpdated={(orderId, patch) => {
+              setOrders((prev) => {
+                const updated = prev.map((o) =>
+                  o.orderId === orderId
+                    ? {
+                        ...o,
+                        status: patch.status,
+                        trackingNumber:
+                          patch.trackingNumber ?? o.trackingNumber,
+                        courierName: patch.courierName ?? o.courierName,
+                        estimatedDeliveryDate:
+                          patch.estimatedDeliveryDate ??
+                          o.estimatedDeliveryDate,
+                      }
+                    : o
+                );
+                try {
+                  localStorage.setItem(
+                    STORAGE_KEYS.ORDERS,
+                    JSON.stringify(updated)
+                  );
+                } catch {
+                  // ignore
+                }
+                return updated;
+              });
+            }}
             onMergeRemoteOrders={(remoteOrders) => {
               setOrders((prev) => {
                 const map = new Map<string, OrderReceipt>();
@@ -1256,6 +1788,9 @@ export default function App() {
                     existing
                       ? {
                           ...o,
+                          customerEmail:
+                            o.customerEmail || existing.customerEmail,
+                          userId: o.userId || existing.userId,
                           items: o.items.length > 0 ? o.items : existing.items,
                         }
                       : o
@@ -1299,11 +1834,15 @@ export default function App() {
 
       {route.type !== 'admin' ? (
         <Footer
+          language={language}
+          isSignedIn={isAuthenticated}
           onSelectNav={handleSelectNav}
           onSelectCategory={handleSelectCategory}
           onOpenInfoPage={(topic) => navigate({ type: 'info', topic })}
           onOpenAbout={() => navigate({ type: 'about' })}
           onOpenContact={() => navigate({ type: 'contact' })}
+          onOpenTrackOrder={() => navigate({ type: 'track-order' })}
+          onOpenConsult={() => navigate({ type: 'consultation' })}
           onOpenAccount={() => navigate({ type: 'account', tab: 'profile' })}
           onOpenLogin={() => navigate({ type: 'login' })}
           onOpenAdmin={() => navigate({ type: 'admin' })}
@@ -1338,8 +1877,20 @@ export default function App() {
           navigate({ type: 'checkout' });
         }}
         onOrderConfirmed={(receipt) => {
+          const stampedReceipt: OrderReceipt = {
+            ...receipt,
+            customerEmail:
+              receipt.customerEmail?.trim().toLowerCase() ||
+              normalizedUserEmail ||
+              undefined,
+            userId: receipt.userId || authUserId || undefined,
+            trackingNumber:
+              receipt.trackingNumber || generateTrackingNumber(receipt.orderId),
+            status: receipt.status || 'Order Confirmed',
+          };
+          upsertShipmentForOrder(stampedReceipt);
           setOrders((prev) => {
-            const updated = [receipt, ...prev];
+            const updated = [stampedReceipt, ...prev];
             try {
               localStorage.setItem(
                 STORAGE_KEYS.ORDERS,
@@ -1351,22 +1902,193 @@ export default function App() {
             return updated;
           });
           showToast(
-            `Order #${receipt.orderId} placed successfully!`,
-            'Confirmation saved · Dispatch queued'
+            `Order #${stampedReceipt.orderId} placed successfully!`,
+            `Tracking: ${stampedReceipt.trackingNumber}`
           );
         }}
         onTrackOrder={(orderId) => {
-          const targetId = orderId || orders[0]?.orderId;
+          const targetId = orderId || userOrders[0]?.orderId;
           setExpressCheckoutItems(null);
           navigate({ type: 'track-order', orderId: targetId });
         }}
       />
 
-      {/* Toast Notification */}
+      {/* Mini Cart Slide-Over Drawer */}
+      <MiniCartDrawer
+        isOpen={isMiniCartOpen}
+        language={language}
+        items={cart}
+        savedForLater={savedForLater}
+        recentlyViewed={recentlyViewedIds
+          .map((id) => catalogProducts.find((p) => p.id === id))
+          .filter((p): p is Product => Boolean(p))}
+        abandonedCount={abandonedCartSnapshot.reduce(
+          (sum, it) => sum + it.quantity,
+          0
+        )}
+        onClose={() => setIsMiniCartOpen(false)}
+        onUpdateQuantity={updateCartQuantity}
+        onRemoveItem={removeCartItem}
+        onSaveForLater={saveItemForLater}
+        onMoveSavedToCart={moveSavedItemToCart}
+        onRemoveSavedItem={removeSavedItem}
+        onRestoreAbandoned={restoreAbandonedCart}
+        onDismissAbandoned={dismissAbandonedCart}
+        onOpenProduct={handleOpenProduct}
+        onQuickAddProduct={(prod) =>
+          addToCart({
+            id: prod.id,
+            title: `${prod.title} ${prod.subtitle}`,
+            price: prod.price,
+            originalPrice: prod.originalPrice,
+            image: prod.image,
+            packSize: prod.packSize,
+          })
+        }
+        onProceedToCheckout={() => navigate({ type: 'checkout' })}
+        onOpenWishlist={() => navigate({ type: 'wishlist' })}
+      />
+
+      {/* Compare Products Modal */}
+      <CompareProductsModal
+        isOpen={isCompareOpen}
+        language={language}
+        products={compareIds
+          .map((id) => catalogProducts.find((p) => p.id === id))
+          .filter((p): p is Product => Boolean(p))}
+        onClose={() => setIsCompareOpen(false)}
+        onRemoveProduct={(id) =>
+          setCompareIds((prev) => prev.filter((itemId) => itemId !== id))
+        }
+        onClearAll={() => setCompareIds([])}
+        onAddToCart={(prod) =>
+          addToCart({
+            id: prod.id,
+            title: `${prod.title} ${prod.subtitle}`,
+            price: prod.price,
+            originalPrice: prod.originalPrice,
+            image: prod.image,
+            packSize: prod.packSize,
+          })
+        }
+        onOpenProduct={handleOpenProduct}
+      />
+
+      {/* Advanced 2026 Quick Utility Bar (visible on storefront, hidden on admin) */}
+      {route.type !== 'admin' ? (
+        <div className="bg-[#f4faf6] border-t border-[#dcece3] py-2 px-4 sm:px-8">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsSmartSearchOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#cbe5d5] text-[#054223] font-bold hover:border-[#054223]"
+              >
+                <Mic className="w-3.5 h-3.5" />
+                <span>Smart &amp; Voice Search</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsMembershipOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#cbe5d5] text-[#054223] font-bold hover:border-[#054223]"
+              >
+                <Crown className="w-3.5 h-3.5 text-[#f6c431]" />
+                <span>Memberships &amp; Subscriptions</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsVendorPortalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#cbe5d5] text-[#054223] font-bold hover:border-[#054223]"
+              >
+                <Store className="w-3.5 h-3.5" />
+                <span>Sell on Marketplace</span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <select
+                value={selectedCurrency}
+                onChange={(e) => {
+                  const next = e.target.value as SupportedCurrency;
+                  setSelectedCurrency(next);
+                  saveSelectedCurrency(next);
+                }}
+                aria-label="Select Currency"
+                className="px-2.5 py-1 rounded-lg bg-white border border-[#cbe5d5] font-bold text-[#054223]"
+              >
+                {(['PKR', 'USD', 'EUR', 'GBP', 'AED'] as SupportedCurrency[]).map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+              <span className="inline-flex items-center gap-1">
+                <Globe className="w-3.5 h-3.5 text-[#054223]" />
+                <select
+                  value={advLanguage}
+                  onChange={(e) => {
+                    const next = e.target.value as SupportedLanguage;
+                    setAdvLanguage(next);
+                    saveSelectedLanguage(next);
+                  }}
+                  aria-label="Select Language"
+                  className="px-2.5 py-1 rounded-lg bg-white border border-[#cbe5d5] font-bold text-[#054223]"
+                >
+                  <option value="en">English (LTR)</option>
+                  <option value="ur">اردو (RTL)</option>
+                  <option value="ar">العربية (RTL)</option>
+                </select>
+              </span>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* AI Recommendations Strip on home & product pages */}
+      {route.type === 'home' || route.type === 'product' ? (
+        <AIRecommendationsStrip
+          sourceProduct={
+            route.type === 'product'
+              ? catalogProducts.find((p) => p.id === route.productId) ?? null
+              : null
+          }
+          allProducts={catalogProducts}
+          orders={userOrders}
+          currency={selectedCurrency}
+          rates={currencyRates}
+          language={advLanguage}
+          onOpenProduct={handleOpenProduct}
+        />
+      ) : null}
+
+      {/* Floating Compare Bar */}
+      {compareIds.length > 0 && route.type !== 'admin' ? (
+        <div className="fixed bottom-20 left-5 z-40 flex items-center gap-2 bg-[#054223] text-white px-3.5 py-2.5 rounded-full shadow-2xl border border-[#80bd93]/40">
+          <ArrowLeftRight className="w-4 h-4 text-[#f6c431]" />
+          <span className="text-xs font-extrabold">
+            Compare ({compareIds.length}/4)
+          </span>
+          <button
+            type="button"
+            onClick={() => setIsCompareOpen(true)}
+            className="px-3 py-1 rounded-full bg-[#f6c431] hover:bg-[#ffdb66] text-[#101f16] text-[11px] font-extrabold transition-colors"
+          >
+            View
+          </button>
+          <button
+            type="button"
+            onClick={() => setCompareIds([])}
+            aria-label="Clear compare list"
+            className="text-white/75 hover:text-white text-xs font-bold px-1"
+          >
+            ×
+          </button>
+        </div>
+      ) : null}
+
+      {/* Toast Notification with AJAX Mini Cart shortcut */}
       <div
         role="status"
         aria-live="polite"
-        className={`fixed bottom-5 right-5 z-50 transition-all duration-300 flex items-center gap-2.5 bg-[#0b4a26] text-white px-4 py-3 rounded-xl shadow-2xl border border-[#80bd93]/30 ${
+        className={`fixed bottom-5 right-5 z-50 transition-all duration-300 flex items-center gap-2.5 bg-[#054223] text-white px-4 py-3 rounded-xl shadow-2xl border border-[#80bd93]/30 ${
           toast.visible
             ? 'translate-y-0 opacity-100'
             : 'translate-y-16 opacity-0 pointer-events-none'
@@ -1377,7 +2099,57 @@ export default function App() {
           <p className="text-xs sm:text-sm font-bold truncate">{toast.title}</p>
           <p className="text-[11px] text-[#d6ebd9] truncate">{toast.subtitle}</p>
         </div>
+        {toast.title.toLowerCase().includes('added to basket') ? (
+          <button
+            type="button"
+            onClick={() => setIsMiniCartOpen(true)}
+            className="ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#f6c431] hover:bg-[#ffdb66] text-[#101f16] text-[11px] font-extrabold shrink-0"
+          >
+            <ShoppingBag className="w-3 h-3" />
+            <span>Cart</span>
+          </button>
+        ) : null}
       </div>
+      {/* Advanced 2026 Floating Widgets & Modals */}
+      {route.type !== 'admin' ? (
+        <>
+          <FloatingAiAssistant
+            products={catalogProducts}
+            orders={userOrders}
+            currency={selectedCurrency}
+            rates={currencyRates}
+            language={advLanguage}
+            onOpenProduct={handleOpenProduct}
+          />
+          <FloatingLiveChat
+            customerName={profile.fullName}
+            customerEmail={profile.email}
+            language={advLanguage}
+          />
+          <SmartVoiceSearchModal
+            open={isSmartSearchOpen}
+            onClose={() => setIsSmartSearchOpen(false)}
+            products={catalogProducts}
+            currency={selectedCurrency}
+            rates={currencyRates}
+            language={advLanguage}
+            onOpenProduct={handleOpenProduct}
+          />
+          <MembershipSubscriptionsModal
+            open={isMembershipOpen}
+            onClose={() => setIsMembershipOpen(false)}
+            customerEmail={profile.email}
+            currency={selectedCurrency}
+            rates={currencyRates}
+          />
+          <VendorPortalModal
+            open={isVendorPortalOpen}
+            onClose={() => setIsVendorPortalOpen(false)}
+            defaultEmail={profile.email}
+            defaultName={profile.fullName}
+          />
+        </>
+      ) : null}
     </div>
   );
 }

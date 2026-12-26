@@ -66,7 +66,7 @@ export const FormInput: React.FC<FormInputProps> = ({
           } ${
             error
               ? 'border-[#ba1a1a] focus:border-[#ba1a1a] focus:ring-2 focus:ring-[#ba1a1a]/15'
-              : 'border-[#cbd5ce] focus:border-[#0b4a26] focus:ring-2 focus:ring-[#0b4a26]/15'
+              : 'border-[#cbd5ce] focus:border-[#054223] focus:ring-2 focus:ring-[#054223]/15'
           } ${disabled ? 'bg-[#f4f7f5] text-[#707971] cursor-not-allowed' : ''}`}
         />
 
@@ -75,7 +75,7 @@ export const FormInput: React.FC<FormInputProps> = ({
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#404942] hover:text-[#0b4a26] rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b4a26]"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#404942] hover:text-[#054223] rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#054223]"
           >
             {showPassword ? (
               <EyeOff className="w-4 h-4" />

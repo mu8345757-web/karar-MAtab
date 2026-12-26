@@ -176,8 +176,8 @@ export const ProductImageGallery: React.FC<ProductImageGalleryProps> = ({
             title={hoverZoomEnabled ? 'Disable hover zoom' : 'Hover zoom lens'}
             className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border shadow-xs transition-colors ${
               hoverZoomEnabled
-                ? 'bg-[#0b4a26] text-white border-[#0b4a26]'
-                : 'bg-white/95 text-[#101f16] border-[#dce6de] hover:border-[#0b4a26]'
+                ? 'bg-[#054223] text-white border-[#054223]'
+                : 'bg-white/95 text-[#101f16] border-[#dce6de] hover:border-[#054223]'
             }`}
           >
             {hoverZoomEnabled ? (
@@ -201,7 +201,7 @@ export const ProductImageGallery: React.FC<ProductImageGalleryProps> = ({
             }}
             aria-label="Open full-screen gallery lightbox"
             title="Expand full view"
-            className="p-1.5 rounded-lg bg-white/95 text-[#101f16] border border-[#dce6de] hover:border-[#0b4a26] hover:text-[#0b4a26] shadow-xs transition-colors"
+            className="p-1.5 rounded-lg bg-white/95 text-[#101f16] border border-[#dce6de] hover:border-[#054223] hover:text-[#054223] shadow-xs transition-colors"
           >
             <Maximize2 className="w-4 h-4" />
           </button>
@@ -232,7 +232,7 @@ export const ProductImageGallery: React.FC<ProductImageGalleryProps> = ({
               type="button"
               onClick={handlePrev}
               aria-label="Previous product image"
-              className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/95 hover:bg-[#0b4a26] text-[#0b4a26] hover:text-white border border-[#dce6de] shadow-sm flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c431]"
+              className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/95 hover:bg-[#054223] text-[#054223] hover:text-white border border-[#dce6de] shadow-sm flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c431]"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -240,7 +240,7 @@ export const ProductImageGallery: React.FC<ProductImageGalleryProps> = ({
               type="button"
               onClick={handleNext}
               aria-label="Next product image"
-              className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/95 hover:bg-[#0b4a26] text-[#0b4a26] hover:text-white border border-[#dce6de] shadow-sm flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c431]"
+              className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/95 hover:bg-[#054223] text-[#054223] hover:text-white border border-[#dce6de] shadow-sm flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c431]"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -272,10 +272,10 @@ export const ProductImageGallery: React.FC<ProductImageGalleryProps> = ({
               onClick={() => setActiveIndex(idx)}
               aria-label={`View image ${idx + 1}: ${img.altText || productTitle}`}
               aria-current={isSelected ? 'true' : 'false'}
-              className={`relative aspect-square rounded-xl overflow-hidden bg-white p-1.5 sm:p-2 flex items-center justify-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b4a26] ${
+              className={`relative aspect-square rounded-xl overflow-hidden bg-white p-1.5 sm:p-2 flex items-center justify-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#054223] ${
                 isSelected
-                  ? 'border-2 border-[#0b4a26] ring-2 ring-[#f6c431] shadow-sm'
-                  : 'border border-[#dce6de] opacity-80 hover:opacity-100 hover:border-[#0b4a26]/60'
+                  ? 'border-2 border-[#054223] ring-2 ring-[#f6c431] shadow-sm'
+                  : 'border border-[#dce6de] opacity-80 hover:opacity-100 hover:border-[#054223]/60'
               }`}
             >
               <ResilientImage
@@ -377,7 +377,7 @@ export const ProductImageGallery: React.FC<ProductImageGalleryProps> = ({
                   type="button"
                   onClick={handlePrev}
                   aria-label="Previous image in lightbox"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#0b4a26] hover:bg-[#08381c] text-white shadow-md flex items-center justify-center"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#054223] hover:bg-[#032e18] text-white shadow-md flex items-center justify-center"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
@@ -385,7 +385,7 @@ export const ProductImageGallery: React.FC<ProductImageGalleryProps> = ({
                   type="button"
                   onClick={handleNext}
                   aria-label="Next image in lightbox"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#0b4a26] hover:bg-[#08381c] text-white shadow-md flex items-center justify-center"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#054223] hover:bg-[#032e18] text-white shadow-md flex items-center justify-center"
                 >
                   <ChevronRight className="w-5 h-5" />
                 </button>
@@ -409,7 +409,7 @@ export const ProductImageGallery: React.FC<ProductImageGalleryProps> = ({
                     aria-label={`Select image ${idx + 1}`}
                     className={`w-16 h-16 rounded-xl bg-white p-1 overflow-hidden transition-all ${
                       isSelected
-                        ? 'border-2 border-[#0b4a26] ring-2 ring-[#f6c431]'
+                        ? 'border-2 border-[#054223] ring-2 ring-[#f6c431]'
                         : 'opacity-70 hover:opacity-100 border border-white/40'
                     }`}
                   >

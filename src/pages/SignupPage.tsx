@@ -1,13 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   Check,
   CheckCircle2,
+  Heart,
+  Leaf,
+  Package,
   ShieldCheck,
+  ShoppingBag,
   Sparkles,
 } from 'lucide-react';
+import { LOGO_URL } from '../data/catalog';
+import { ResilientImage } from '../components/ResilientImage';
 import { FormInput } from '../components/FormInput';
-import { PageBanner } from '../components/PageBanner';
 import {
   signUpWithSupabase,
   validateEmail,
@@ -143,57 +149,124 @@ export const SignupPage: React.FC<SignupPageProps> = ({
         : 'bg-[#ba1a1a]';
 
   return (
-    <div className="w-full bg-[#f8faf8] flex-1">
-      <PageBanner
-        title="Create Customer Account"
-        subtitle="Register with Karar Matab for streamlined COD orders, saved addresses, and refill alerts"
-        breadcrumbs={[
-          { label: 'Sign In', onClick: onGoToLogin },
-          { label: 'Create Account' },
-        ]}
-        onBackHome={onBackHome}
-      />
+    <div className="w-full min-h-[calc(100vh-120px)] bg-[#05381d] py-8 sm:py-14 px-4 sm:px-6 flex items-center justify-center">
+      <div className="w-full max-w-5xl rounded-[28px] sm:rounded-[36px] overflow-hidden shadow-2xl border border-white/10 grid grid-cols-1 lg:grid-cols-12 bg-[#063f21]">
+        {/* Left Side: Dark Botanical Member Portal Hero */}
+        <div
+          className="lg:col-span-5 relative p-7 sm:p-10 flex flex-col justify-between gap-8 text-white bg-cover bg-center overflow-hidden"
+          style={{
+            backgroundImage: `linear-gradient(to bottom, rgba(5, 56, 29, 0.92), rgba(3, 38, 20, 0.96)), url('https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=1200&q=80')`,
+          }}
+        >
+          <div className="relative z-10 flex flex-col gap-6">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center p-1.5 shadow-md shrink-0">
+                <ResilientImage
+                  src={LOGO_URL}
+                  alt="Karar Matab Logo"
+                  className="w-full h-full object-contain"
+                  fallbackLabel="KM"
+                />
+              </div>
+              <div className="leading-tight">
+                <span className="font-extrabold text-base text-white tracking-wide block">
+                  Karar Matab
+                </span>
+                <span className="text-[11px] font-semibold text-[#a8d3b8] block">
+                  Pure Unani Herbal Care
+                </span>
+              </div>
+            </div>
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-8 py-8 sm:py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Benefits */}
-          <div className="lg:col-span-5 rounded-2xl bg-[#f3edd6] border border-[#e5dcb8] p-6 sm:p-8 flex flex-col gap-5">
-            <span className="text-xs font-extrabold text-[#0b4a26] uppercase tracking-wider">
-              Patient &amp; Member Benefits
-            </span>
-            <h2 className="font-display-serif text-2xl font-extrabold text-[#101f16] leading-tight">
-              Your Family Herbal Wellness Profile
-            </h2>
-            <ul className="flex flex-col gap-3 text-xs sm:text-sm text-[#404942]">
-              <li className="flex items-start gap-2.5">
-                <Check className="w-4 h-4 text-[#0b4a26] shrink-0 mt-0.5" />
-                <span>Save multiple home or clinic delivery addresses across Pakistan</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <Check className="w-4 h-4 text-[#0b4a26] shrink-0 mt-0.5" />
-                <span>Track your herbal orders and reprint itemized COD receipts</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <Check className="w-4 h-4 text-[#0b4a26] shrink-0 mt-0.5" />
-                <span>Keep your Unani Mizaj notes handy for Tabib consultations</span>
-              </li>
-            </ul>
-            <div className="rounded-xl bg-white border border-[#e5dcb8] p-4 flex items-start gap-2.5 text-xs text-[#404942]">
-              <ShieldCheck className="w-4 h-4 text-[#0b4a26] shrink-0 mt-0.5" />
-              <span>
-                Strict patient confidentiality — zero spam or third-party data sharing.
+            <div className="w-fit">
+              <span className="px-3 py-1 rounded-full border border-[#f6c431]/60 bg-[#032915]/60 text-[#f6c431] text-[10px] font-extrabold tracking-widest uppercase">
+                MEMBER REGISTRATION
               </span>
+            </div>
+
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug">
+                Join <span className="text-[#f6c431]">Karar Matab</span> Today
+              </h1>
+              <p className="text-xs sm:text-sm text-[#d0ead6] leading-relaxed mt-2.5">
+                Create your customer profile for streamlined Cash on Delivery orders, saved addresses, and Tabib consultation history.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2.5 pt-2">
+              <div className="bg-black/35 backdrop-blur-md border border-white/10 rounded-xl p-3 flex items-center gap-3.5">
+                <div className="w-9 h-9 rounded-lg bg-[#b4861c]/30 border border-[#f6c431]/40 flex items-center justify-center shrink-0">
+                  <Package className="w-4 h-4 text-[#f6c431]" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-xs font-bold text-white block">
+                    Fast COD Delivery
+                  </span>
+                  <span className="text-[11px] text-[#b8dbbf] block truncate">
+                    Save delivery addresses across Pakistan
+                  </span>
+                </div>
+              </div>
+
+              <div className="bg-black/35 backdrop-blur-md border border-white/10 rounded-xl p-3 flex items-center gap-3.5">
+                <div className="w-9 h-9 rounded-lg bg-[#b4861c]/30 border border-[#f6c431]/40 flex items-center justify-center shrink-0">
+                  <Heart className="w-4 h-4 text-[#f6c431] fill-[#f6c431]" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-xs font-bold text-white block">
+                    Wishlist Sync
+                  </span>
+                  <span className="text-[11px] text-[#b8dbbf] block truncate">
+                    Save favorite remedies and custom baskets
+                  </span>
+                </div>
+              </div>
+
+              <div className="bg-black/35 backdrop-blur-md border border-white/10 rounded-xl p-3 flex items-center gap-3.5">
+                <div className="w-9 h-9 rounded-lg bg-[#b4861c]/30 border border-[#f6c431]/40 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-4 h-4 text-[#f6c431]" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-xs font-bold text-white block">
+                    Private &amp; Confidential
+                  </span>
+                  <span className="text-[11px] text-[#b8dbbf] block truncate">
+                    Strict privacy for all patient records
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Right Form */}
-          <div className="lg:col-span-7 rounded-2xl bg-white border border-[#dce6de] p-6 sm:p-8 shadow-xs flex flex-col gap-5">
+          <div className="relative z-10 text-[11px] text-white/50 pt-2 border-t border-white/10">
+            © 2026 Karar Matab. All rights reserved.
+          </div>
+        </div>
+
+        {/* Right Form */}
+        <div className="lg:col-span-7 bg-white p-6 sm:p-8 flex flex-col justify-center gap-5">
+          {/* Tab Switcher: Login | Sign Up */}
+          <div className="bg-[#f1f5f2] p-1 rounded-xl flex items-center gap-1 max-w-sm mx-auto w-full mb-1">
+            <button
+              type="button"
+              onClick={onGoToLogin}
+              className="flex-1 py-2 text-xs font-bold rounded-lg text-[#505a52] hover:text-[#054223] transition-colors"
+            >
+              Login
+            </button>
+            <button
+              type="button"
+              className="flex-1 py-2 text-xs font-extrabold rounded-lg bg-[#054223] text-white shadow-xs transition-colors"
+            >
+              Sign Up
+            </button>
+          </div>
             {validatedSummary ? (
               <div className="rounded-xl border border-[#96d5a9] bg-[#f3f8f4] p-6 flex flex-col gap-4">
                 <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-6 h-6 text-[#0b4a26] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-6 h-6 text-[#054223] shrink-0 mt-0.5" />
                   <div>
-                    <h2 className="text-base sm:text-lg font-extrabold text-[#0b4a26]">
+                    <h2 className="text-base sm:text-lg font-extrabold text-[#054223]">
                       {validatedSummary.needsEmailConfirmation
                         ? 'Check Your Email to Confirm Your Account'
                         : 'Customer Account Created'}
@@ -231,7 +304,7 @@ export const SignupPage: React.FC<SignupPageProps> = ({
                     <button
                       type="button"
                       onClick={onGoToAccount}
-                      className="px-5 py-2.5 rounded-lg bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5"
+                      className="px-5 py-2.5 rounded-lg bg-[#054223] hover:bg-[#032e18] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5"
                     >
                       <span>View Customer Account</span>
                       <ArrowRight className="w-4 h-4" />
@@ -242,7 +315,7 @@ export const SignupPage: React.FC<SignupPageProps> = ({
                     onClick={onGoToLogin}
                     className={`px-4 py-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 ${
                       validatedSummary.needsEmailConfirmation
-                        ? 'bg-[#0b4a26] hover:bg-[#08381c] text-white'
+                        ? 'bg-[#054223] hover:bg-[#032e18] text-white'
                         : 'border border-[#cbd5ce] text-[#101f16] hover:bg-white'
                     }`}
                   >
@@ -337,7 +410,7 @@ export const SignupPage: React.FC<SignupPageProps> = ({
                       <div className="flex flex-col gap-1.5">
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="text-[#404942] flex items-center gap-1">
-                            <Sparkles className="w-3 h-3 text-[#0b4a26]" />
+                            <Sparkles className="w-3 h-3 text-[#054223]" />
                             Password Strength
                           </span>
                           <span className="font-bold text-[#101f16]">
@@ -384,14 +457,14 @@ export const SignupPage: React.FC<SignupPageProps> = ({
                           setAcceptedTerms(e.target.checked);
                           setTouched((t) => ({ ...t, terms: true }));
                         }}
-                        className="mt-0.5 rounded border-[#cbd5ce] text-[#0b4a26] focus:ring-[#0b4a26]"
+                        className="mt-0.5 rounded border-[#cbd5ce] text-[#054223] focus:ring-[#054223]"
                       />
                       <span>
                         I agree to Karar Matab&apos;s{' '}
                         <button
                           type="button"
                           onClick={onGoToPolicies}
-                          className="font-bold text-[#0b4a26] hover:underline"
+                          className="font-bold text-[#054223] hover:underline"
                         >
                           Quality, Privacy &amp; Return Policies
                         </button>
@@ -414,15 +487,25 @@ export const SignupPage: React.FC<SignupPageProps> = ({
                   </button>
                 </form>
 
-                <div className="pt-4 border-t border-[#e3ece5] flex flex-wrap items-center justify-between gap-2 text-xs text-[#404942]">
-                  <span>Already registered with Karar Matab?</span>
+                <div className="pt-4 border-t border-[#e3ece5] flex flex-col items-center gap-3 text-xs text-[#404942]">
+                  <div className="flex flex-wrap items-center justify-between w-full gap-2">
+                    <span>Already registered with Karar Matab?</span>
+                    <button
+                      type="button"
+                      onClick={onGoToLogin}
+                      className="font-extrabold text-[#054223] hover:underline inline-flex items-center gap-1"
+                    >
+                      <span>Sign In Here</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                   <button
                     type="button"
-                    onClick={onGoToLogin}
-                    className="font-extrabold text-[#0b4a26] hover:underline inline-flex items-center gap-1"
+                    onClick={onBackHome}
+                    className="text-xs font-bold text-[#054223] hover:underline flex items-center justify-center gap-1.5"
                   >
-                    <span>Sign In Here</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Back to Website Store</span>
                   </button>
                 </div>
               </>
@@ -430,6 +513,5 @@ export const SignupPage: React.FC<SignupPageProps> = ({
           </div>
         </div>
       </div>
-    </div>
   );
 };

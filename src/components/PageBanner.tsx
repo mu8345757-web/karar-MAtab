@@ -22,7 +22,7 @@ export const PageBanner: React.FC<PageBannerProps> = ({
   backLabel = 'Back to Storefront',
 }) => {
   return (
-    <div className="bg-[#0b4a26] text-white py-7 sm:py-8">
+    <div className="bg-[#054223] text-white py-7 sm:py-8">
       <div className="max-w-6xl mx-auto px-4 sm:px-8 flex flex-col gap-2">
         <nav
           aria-label="Breadcrumb"

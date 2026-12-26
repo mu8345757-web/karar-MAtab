@@ -16,8 +16,10 @@ import {
 } from 'lucide-react';
 import { LOGO_URL } from '../data/catalog';
 import { PAKISTAN_CITIES, submitOrderToSupabase, validatePhone } from '../services/api';
+import { validateAndApplyCoupon } from '../services/storeExtras';
 import {
   CartItem,
+  CouponCode,
   CustomerAddress,
   CustomerProfile,
   OrderReceipt,
@@ -82,6 +84,10 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
   const [onlinePaymentReviewed, setOnlinePaymentReviewed] = useState(false);
 
   const [formError, setFormError] = useState<string | null>(null);
+  const [promoCode, setPromoCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<CouponCode | null>(null);
+  const [promoMsg, setPromoMsg] = useState<string | null>(null);
+  const [promoErr, setPromoErr] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmedReceipt, setConfirmedReceipt] = useState<OrderReceipt | null>(
     null
@@ -129,8 +135,26 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
   if (!isOpen) return null;
 
   const subtotal = items.reduce((sum, it) => sum + it.price * it.quantity, 0);
+  const discount = appliedCoupon
+    ? appliedCoupon.discountType === 'percent'
+      ? Math.round((subtotal * appliedCoupon.value) / 100)
+      : Math.min(subtotal, appliedCoupon.value)
+    : 0;
   const shippingFee = shippingMethod === 'express' ? 350 : 0;
-  const total = subtotal + shippingFee;
+  const total = Math.max(0, subtotal - discount) + shippingFee;
+
+  const handleApplyCoupon = () => {
+    const res = validateAndApplyCoupon(promoCode, subtotal);
+    if (res.valid && res.coupon) {
+      setAppliedCoupon(res.coupon);
+      setPromoErr(false);
+      setPromoMsg(res.message);
+    } else {
+      setAppliedCoupon(null);
+      setPromoErr(true);
+      setPromoMsg(res.message);
+    }
+  };
 
   const paymentMethodLabel =
     paymentOption === 'cod'
@@ -221,6 +245,9 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
     const receipt: OrderReceipt = {
       orderId: `KM-${Math.floor(1000 + Math.random() * 9000)}`,
       customerName: fullName.trim(),
+      customerEmail: customerProfile?.email
+        ? customerProfile.email.trim().toLowerCase()
+        : undefined,
       phone: phone.trim(),
       city: city.trim(),
       address: fullAddress,
@@ -228,7 +255,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
       items: [...items],
       subtotal,
       deliveryFee: shippingFee,
-      discount: 0,
+      discount,
       total,
       createdAt: new Date().toLocaleString(),
       status: 'Awaiting Confirmation',
@@ -265,7 +292,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
             <button
               type="button"
               onClick={onBackToCart}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#404942] hover:text-[#0b4a26]"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#404942] hover:text-[#054223]"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Cart</span>
@@ -278,7 +305,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                 className="w-6 h-6 object-contain"
                 fallbackLabel="KM"
               />
-              <span className="text-xs font-extrabold tracking-wider text-[#0b4a26] uppercase">
+              <span className="text-xs font-extrabold tracking-wider text-[#054223] uppercase">
                 KARAR MATAB
               </span>
             </div>
@@ -286,7 +313,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
 
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#404942]">
-              <Lock className="w-3.5 h-3.5 text-[#0b4a26]" />
+              <Lock className="w-3.5 h-3.5 text-[#054223]" />
               <span>Secure Checkout</span>
             </span>
             <button
@@ -327,9 +354,9 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
               </div>
 
               {/* Save / Copy Order ID Box */}
-              <div className="w-full rounded-xl border-2 border-dashed border-[#0b4a26]/40 bg-[#f1faf4] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-left">
+              <div className="w-full rounded-xl border-2 border-dashed border-[#054223]/40 bg-[#f1faf4] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-left">
                 <div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0b4a26] block">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#054223] block">
                     Save or Copy Your Order ID for Tracking
                   </span>
                   <span className="text-lg font-extrabold text-[#101f16] tabular-nums tracking-wide">
@@ -349,7 +376,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                     setCopiedOrderId(true);
                     setTimeout(() => setCopiedOrderId(false), 2500);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs font-extrabold transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#054223] hover:bg-[#032e18] text-white text-xs font-extrabold transition-colors"
                 >
                   {copiedOrderId ? (
                     <>
@@ -386,7 +413,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                 </div>
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#dce6de]">
                   <span className="font-bold text-[#101f16]">Total</span>
-                  <span className="font-extrabold text-[#0b4a26] tabular-nums text-sm">
+                  <span className="font-extrabold text-[#054223] tabular-nums text-sm">
                     Rs. {confirmedReceipt.total.toLocaleString()}
                   </span>
                 </div>
@@ -396,14 +423,14 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                 <button
                   type="button"
                   onClick={() => onTrackOrder(confirmedReceipt.orderId)}
-                  className="py-2.5 px-4 rounded-lg border border-[#cbd5ce] hover:border-[#0b4a26] bg-white text-xs sm:text-sm font-bold text-[#101f16] transition-colors"
+                  className="py-2.5 px-4 rounded-lg border border-[#cbd5ce] hover:border-[#054223] bg-white text-xs sm:text-sm font-bold text-[#101f16] transition-colors"
                 >
                   Track Order
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="py-2.5 px-4 rounded-lg bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs sm:text-sm font-extrabold transition-colors"
+                  className="py-2.5 px-4 rounded-lg bg-[#054223] hover:bg-[#032e18] text-white text-xs sm:text-sm font-extrabold transition-colors"
                 >
                   Continue Shopping
                 </button>
@@ -417,7 +444,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                   <h2 className="font-display-serif text-xl sm:text-2xl font-extrabold text-[#101f16]">
                     Checkout
                   </h2>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#e3f1e6] text-[#0b4a26] text-[11px] font-bold">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#e3f1e6] text-[#054223] text-[11px] font-bold">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>
                       {isSignedIn && customerProfile?.fullName
@@ -444,7 +471,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                               isCompleted
                                 ? 'bg-[#149e49] text-white'
                                 : isActive
-                                ? 'bg-[#0b4a26] text-white'
+                                ? 'bg-[#054223] text-white'
                                 : 'bg-[#e8eeea] text-[#707971]'
                             }`}
                           >
@@ -510,7 +537,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                               value={email}
                               onChange={(e) => setEmail(e.target.value)}
                               placeholder="name@example.com"
-                              className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] text-xs text-[#101f16] focus:outline-none focus:border-[#0b4a26]"
+                              className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] text-xs text-[#101f16] focus:outline-none focus:border-[#054223]"
                             />
                           </div>
                           <div className="flex flex-col gap-1">
@@ -527,7 +554,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                               value={phone}
                               onChange={(e) => setPhone(e.target.value)}
                               placeholder="03001234567"
-                              className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] text-xs text-[#101f16] focus:outline-none focus:border-[#0b4a26]"
+                              className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] text-xs text-[#101f16] focus:outline-none focus:border-[#054223]"
                             />
                           </div>
                         </div>
@@ -552,7 +579,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                             value={fullName}
                             onChange={(e) => setFullName(e.target.value)}
                             placeholder="Recipient full name"
-                            className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] text-xs text-[#101f16] focus:outline-none focus:border-[#0b4a26]"
+                            className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] text-xs text-[#101f16] focus:outline-none focus:border-[#054223]"
                           />
                         </div>
 
@@ -570,7 +597,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                             value={addressLine1}
                             onChange={(e) => setAddressLine1(e.target.value)}
                             placeholder="House #, Street, Block / Mohalla"
-                            className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] text-xs text-[#101f16] focus:outline-none focus:border-[#0b4a26]"
+                            className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] text-xs text-[#101f16] focus:outline-none focus:border-[#054223]"
                           />
                         </div>
 
@@ -587,7 +614,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                             value={addressLine2}
                             onChange={(e) => setAddressLine2(e.target.value)}
                             placeholder="Apartment, sector, landmark, etc."
-                            className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] text-xs text-[#101f16] focus:outline-none focus:border-[#0b4a26]"
+                            className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] text-xs text-[#101f16] focus:outline-none focus:border-[#054223]"
                           />
                         </div>
 
@@ -606,7 +633,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                               value={city}
                               onChange={(e) => setCity(e.target.value)}
                               placeholder="Lahore / Karachi / Faisalabad"
-                              className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] text-xs text-[#101f16] focus:outline-none focus:border-[#0b4a26]"
+                              className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] text-xs text-[#101f16] focus:outline-none focus:border-[#054223]"
                             />
                             <datalist id="exp-pakistan-cities">
                               {PAKISTAN_CITIES.map((c) => (
@@ -626,7 +653,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                               id="exp-province"
                               value={province}
                               onChange={(e) => setProvince(e.target.value)}
-                              className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] bg-white text-xs text-[#101f16] focus:outline-none focus:border-[#0b4a26]"
+                              className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] bg-white text-xs text-[#101f16] focus:outline-none focus:border-[#054223]"
                             >
                               {PROVINCES.map((prov) => (
                                 <option key={prov} value={prov}>
@@ -651,7 +678,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                               value={postalCode}
                               onChange={(e) => setPostalCode(e.target.value)}
                               placeholder="e.g. 54000"
-                              className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] text-xs text-[#101f16] focus:outline-none focus:border-[#0b4a26]"
+                              className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] text-xs text-[#101f16] focus:outline-none focus:border-[#054223]"
                             />
                           </div>
 
@@ -666,7 +693,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                               id="exp-country"
                               value={country}
                               onChange={(e) => setCountry(e.target.value)}
-                              className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] bg-white text-xs text-[#101f16] focus:outline-none focus:border-[#0b4a26]"
+                              className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] bg-white text-xs text-[#101f16] focus:outline-none focus:border-[#054223]"
                             >
                               <option value="Pakistan">Pakistan</option>
                             </select>
@@ -685,8 +712,8 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                             onClick={() => setShippingMethod('standard')}
                             className={`flex items-center justify-between gap-2 p-3 rounded-xl border text-left transition-all ${
                               shippingMethod === 'standard'
-                                ? 'border-[#0b4a26] bg-[#f3f8f4] ring-1 ring-[#0b4a26]'
-                                : 'border-[#dce6de] bg-white hover:border-[#0b4a26]/50'
+                                ? 'border-[#054223] bg-[#f3f8f4] ring-1 ring-[#054223]'
+                                : 'border-[#dce6de] bg-white hover:border-[#054223]/50'
                             }`}
                           >
                             <div className="min-w-0">
@@ -694,7 +721,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                                 Standard Courier (2–4 Days)
                               </span>
                             </div>
-                            <span className="text-xs font-extrabold text-[#0b4a26] shrink-0">
+                            <span className="text-xs font-extrabold text-[#054223] shrink-0">
                               FREE
                             </span>
                           </button>
@@ -704,8 +731,8 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                             onClick={() => setShippingMethod('express')}
                             className={`flex items-center justify-between gap-2 p-3 rounded-xl border text-left transition-all ${
                               shippingMethod === 'express'
-                                ? 'border-[#0b4a26] bg-[#f3f8f4] ring-1 ring-[#0b4a26]'
-                                : 'border-[#dce6de] bg-white hover:border-[#0b4a26]/50'
+                                ? 'border-[#054223] bg-[#f3f8f4] ring-1 ring-[#054223]'
+                                : 'border-[#dce6de] bg-white hover:border-[#054223]/50'
                             }`}
                           >
                             <div className="min-w-0">
@@ -727,7 +754,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                             type="checkbox"
                             checked={billingSame}
                             onChange={(e) => setBillingSame(e.target.checked)}
-                            className="rounded border-[#cbd5ce] text-[#0b4a26] focus:ring-[#0b4a26]"
+                            className="rounded border-[#cbd5ce] text-[#054223] focus:ring-[#054223]"
                           />
                           <span>Billing address is the same as shipping address</span>
                         </label>
@@ -736,7 +763,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                             type="checkbox"
                             checked={saveInfo}
                             onChange={(e) => setSaveInfo(e.target.checked)}
-                            className="rounded border-[#cbd5ce] text-[#0b4a26] focus:ring-[#0b4a26]"
+                            className="rounded border-[#cbd5ce] text-[#054223] focus:ring-[#054223]"
                           />
                           <span>Save this information for next time</span>
                         </label>
@@ -744,7 +771,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
 
                       <button
                         type="submit"
-                        className="w-full py-3 rounded-lg bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs sm:text-sm font-extrabold transition-colors inline-flex items-center justify-center gap-1.5 shadow-sm"
+                        className="w-full py-3 rounded-lg bg-[#054223] hover:bg-[#032e18] text-white text-xs sm:text-sm font-extrabold transition-colors inline-flex items-center justify-center gap-1.5 shadow-sm"
                       >
                         <span>Continue to Payment</span>
                         <ArrowRight className="w-4 h-4" />
@@ -766,19 +793,19 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                           }}
                           className={`flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all ${
                             paymentOption === 'cod'
-                              ? 'border-[#0b4a26] bg-[#f3f8f4] ring-1 ring-[#0b4a26]'
-                              : 'border-[#dce6de] bg-white hover:border-[#0b4a26]/50'
+                              ? 'border-[#054223] bg-[#f3f8f4] ring-1 ring-[#054223]'
+                              : 'border-[#dce6de] bg-white hover:border-[#054223]/50'
                           }`}
                         >
                           <span
                             className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
                               paymentOption === 'cod'
-                                ? 'border-[#0b4a26]'
+                                ? 'border-[#054223]'
                                 : 'border-[#cbd5ce]'
                             }`}
                           >
                             {paymentOption === 'cod' ? (
-                              <span className="w-2 h-2 rounded-full bg-[#0b4a26]" />
+                              <span className="w-2 h-2 rounded-full bg-[#054223]" />
                             ) : null}
                           </span>
                           <div className="flex-1">
@@ -795,8 +822,8 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                         <div
                           className={`rounded-xl border transition-all ${
                             paymentOption === 'wallet'
-                              ? 'border-[#0b4a26] bg-[#f3f8f4] ring-1 ring-[#0b4a26]'
-                              : 'border-[#dce6de] bg-white hover:border-[#0b4a26]/50'
+                              ? 'border-[#054223] bg-[#f3f8f4] ring-1 ring-[#054223]'
+                              : 'border-[#dce6de] bg-white hover:border-[#054223]/50'
                           }`}
                         >
                           <button
@@ -811,12 +838,12 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                               <span
                                 className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
                                   paymentOption === 'wallet'
-                                    ? 'border-[#0b4a26]'
+                                    ? 'border-[#054223]'
                                     : 'border-[#cbd5ce]'
                                 }`}
                               >
                                 {paymentOption === 'wallet' ? (
-                                  <span className="w-2 h-2 rounded-full bg-[#0b4a26]" />
+                                  <span className="w-2 h-2 rounded-full bg-[#054223]" />
                                 ) : null}
                               </span>
                               <div>
@@ -828,7 +855,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                                 </span>
                               </div>
                             </div>
-                            <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-[#0b4a26] bg-white border border-[#cde6d4] px-2 py-0.5 rounded shrink-0">
+                            <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-[#054223] bg-white border border-[#cde6d4] px-2 py-0.5 rounded shrink-0">
                               <span>Next Step</span>
                               <ChevronRight className="w-3 h-3" />
                             </span>
@@ -837,7 +864,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                           {paymentOption === 'wallet' ? (
                             <div className="px-3.5 pb-3.5 pt-1 border-t border-[#dce6de] flex flex-col gap-2.5">
                               <label className="text-[11px] font-bold text-[#101f16] flex items-center gap-1.5">
-                                <Smartphone className="w-3.5 h-3.5 text-[#0b4a26]" />
+                                <Smartphone className="w-3.5 h-3.5 text-[#054223]" />
                                 <span>Add Your JazzCash / Easypaisa Number</span>
                               </label>
                               <input
@@ -845,7 +872,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                                 value={walletNumber}
                                 onChange={(e) => setWalletNumber(e.target.value)}
                                 placeholder="03001234567"
-                                className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] bg-white text-xs text-[#101f16] focus:outline-none focus:border-[#0b4a26]"
+                                className="w-full px-3 py-2 rounded-lg border border-[#cbd5ce] bg-white text-xs text-[#101f16] focus:outline-none focus:border-[#054223]"
                               />
                               <button
                                 type="button"
@@ -860,7 +887,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                                 <ArrowRight className="w-3.5 h-3.5" />
                               </button>
                               {onlinePaymentReviewed ? (
-                                <p className="text-[11px] text-[#0b4a26] bg-white border border-[#cde6d4] rounded-lg p-2.5">
+                                <p className="text-[11px] text-[#054223] bg-white border border-[#cde6d4] rounded-lg p-2.5">
                                   Transfer <strong>Rs. {total.toLocaleString()}</strong> to Karar Matab Merchant Wallet <strong>0300-8459112</strong> and proceed to confirm your order.
                                 </p>
                               ) : null}
@@ -872,8 +899,8 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                         <div
                           className={`rounded-xl border transition-all ${
                             paymentOption === 'bank'
-                              ? 'border-[#0b4a26] bg-[#f3f8f4] ring-1 ring-[#0b4a26]'
-                              : 'border-[#dce6de] bg-white hover:border-[#0b4a26]/50'
+                              ? 'border-[#054223] bg-[#f3f8f4] ring-1 ring-[#054223]'
+                              : 'border-[#dce6de] bg-white hover:border-[#054223]/50'
                           }`}
                         >
                           <button
@@ -888,12 +915,12 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                               <span
                                 className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
                                   paymentOption === 'bank'
-                                    ? 'border-[#0b4a26]'
+                                    ? 'border-[#054223]'
                                     : 'border-[#cbd5ce]'
                                 }`}
                               >
                                 {paymentOption === 'bank' ? (
-                                  <span className="w-2 h-2 rounded-full bg-[#0b4a26]" />
+                                  <span className="w-2 h-2 rounded-full bg-[#054223]" />
                                 ) : null}
                               </span>
                               <div>
@@ -905,7 +932,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                                 </span>
                               </div>
                             </div>
-                            <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-[#0b4a26] bg-white border border-[#cde6d4] px-2 py-0.5 rounded shrink-0">
+                            <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-[#054223] bg-white border border-[#cde6d4] px-2 py-0.5 rounded shrink-0">
                               <span>Next Step</span>
                               <ChevronRight className="w-3 h-3" />
                             </span>
@@ -914,7 +941,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                           {paymentOption === 'bank' ? (
                             <div className="px-3.5 pb-3.5 pt-2 border-t border-[#dce6de] text-[11px] text-[#101f16]">
                               <div className="bg-white border border-[#cde6d4] rounded-lg p-2.5 flex items-start gap-2">
-                                <Building2 className="w-4 h-4 text-[#0b4a26] shrink-0 mt-0.5" />
+                                <Building2 className="w-4 h-4 text-[#054223] shrink-0 mt-0.5" />
                                 <div>
                                   <p className="font-extrabold">Meezan Bank Ltd — Karar Matab Dawakhana</p>
                                   <p className="text-[#404942]">Account: 0214-0105911821 · IBAN: PK18MEZN0002140105911821</p>
@@ -936,7 +963,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                         <button
                           type="button"
                           onClick={handleContinueToReview}
-                          className="flex-1 py-2.5 px-4 rounded-lg bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
+                          className="flex-1 py-2.5 px-4 rounded-lg bg-[#054223] hover:bg-[#032e18] text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
                         >
                           <span>Continue to Review</span>
                           <ArrowRight className="w-4 h-4" />
@@ -963,7 +990,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setStep('shipping')}
-                          className="text-xs font-extrabold text-[#0b4a26] hover:underline shrink-0"
+                          className="text-xs font-extrabold text-[#054223] hover:underline shrink-0"
                         >
                           Edit
                         </button>
@@ -981,7 +1008,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setStep('payment')}
-                          className="text-xs font-extrabold text-[#0b4a26] hover:underline shrink-0"
+                          className="text-xs font-extrabold text-[#054223] hover:underline shrink-0"
                         >
                           Edit
                         </button>
@@ -999,7 +1026,7 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                           type="button"
                           disabled={isSubmitting}
                           onClick={handleConfirmOrder}
-                          className="flex-1 py-3 px-4 rounded-lg bg-[#0b4a26] hover:bg-[#08381c] disabled:opacity-60 text-white text-xs sm:text-sm font-extrabold shadow-sm tabular-nums"
+                          className="flex-1 py-3 px-4 rounded-lg bg-[#054223] hover:bg-[#032e18] disabled:opacity-60 text-white text-xs sm:text-sm font-extrabold shadow-sm tabular-nums"
                         >
                           {isSubmitting
                             ? 'Confirming Order...'
@@ -1048,14 +1075,64 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
                     ))}
                   </div>
 
+                  {/* Coupon Code Input */}
+                  <div className="border-t border-[#dce6de] pt-3 flex flex-col gap-1.5">
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={promoCode}
+                        onChange={(e) => setPromoCode(e.target.value)}
+                        placeholder="Promo / Coupon (HIKMAT10)"
+                        className="flex-1 px-2.5 py-1.5 rounded-md border border-[#cbd5ce] bg-white text-[11px] uppercase focus:outline-none focus:border-[#054223]"
+                      />
+                      {appliedCoupon ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAppliedCoupon(null);
+                            setPromoCode('');
+                            setPromoMsg(null);
+                            setPromoErr(false);
+                          }}
+                          className="px-2.5 py-1.5 rounded-md border border-[#cbd5ce] bg-white text-[11px] font-bold text-[#101f16]"
+                        >
+                          Remove
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleApplyCoupon}
+                          className="px-3 py-1.5 rounded-md bg-[#054223] text-white text-[11px] font-bold"
+                        >
+                          Apply
+                        </button>
+                      )}
+                    </div>
+                    {promoMsg ? (
+                      <p
+                        className={`text-[11px] font-bold ${
+                          promoErr ? 'text-[#ba1a1a]' : 'text-[#054223]'
+                        }`}
+                      >
+                        {promoMsg}
+                      </p>
+                    ) : null}
+                  </div>
+
                   <div className="border-t border-[#dce6de] pt-3 flex flex-col gap-1.5 text-xs tabular-nums">
                     <div className="flex justify-between text-[#404942]">
                       <span>Subtotal</span>
                       <span>Rs. {subtotal.toLocaleString()}</span>
                     </div>
+                    {discount > 0 ? (
+                      <div className="flex justify-between text-[#054223] font-bold">
+                        <span>Discount ({appliedCoupon?.code})</span>
+                        <span>- Rs. {discount.toLocaleString()}</span>
+                      </div>
+                    ) : null}
                     <div className="flex justify-between text-[#404942]">
                       <span>Shipping ({shippingLabel})</span>
-                      <span className="font-bold text-[#0b4a26]">
+                      <span className="font-bold text-[#054223]">
                         {shippingFee === 0 ? 'FREE' : `Rs. ${shippingFee}`}
                       </span>
                     </div>
@@ -1067,15 +1144,15 @@ export const ExpressCheckoutModal: React.FC<ExpressCheckoutModalProps> = ({
 
                   <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#dce6de] text-center text-[10px] font-bold text-[#404942]">
                     <div className="flex flex-col items-center gap-1">
-                      <ShieldCheck className="w-4 h-4 text-[#0b4a26]" />
+                      <ShieldCheck className="w-4 h-4 text-[#054223]" />
                       <span>Secure Checkout</span>
                     </div>
                     <div className="flex flex-col items-center gap-1">
-                      <Truck className="w-4 h-4 text-[#0b4a26]" />
+                      <Truck className="w-4 h-4 text-[#054223]" />
                       <span>Free Shipping</span>
                     </div>
                     <div className="flex flex-col items-center gap-1">
-                      <RefreshCw className="w-4 h-4 text-[#0b4a26]" />
+                      <RefreshCw className="w-4 h-4 text-[#054223]" />
                       <span>Easy Returns</span>
                     </div>
                   </div>

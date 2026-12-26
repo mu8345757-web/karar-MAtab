@@ -1,8 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowLeft,
   ArrowUpRight,
+  Award,
+  BarChart3,
+  Bell,
   Boxes,
   Calendar,
   Check,
@@ -11,34 +15,55 @@ import {
   Clock,
   Eye,
   EyeOff,
+  FileSpreadsheet,
+  Gift,
   ImagePlus,
   Layers,
+  LayoutDashboard,
   Loader2,
   Lock,
   LogIn,
   Mail,
   MapPin,
+  Minus,
+  Moon,
   Package,
   Percent,
   Phone,
   Plus,
   RefreshCw,
+  RotateCcw,
   Save,
   Search,
   Settings,
   ShieldCheck,
   ShoppingCart,
   Sparkles,
+  Sun,
+  Tag,
   Trash2,
   TrendingUp,
+  Truck,
   Upload,
   Users,
   X,
   ZoomIn,
 } from 'lucide-react';
 import { HEALTH_CATEGORIES, resolveProductGallery } from '../data/catalog';
+import { computeLowStockAlerts } from '../services/adminAnalytics';
+import {
+  loadAdminDarkMode,
+  loadAdminSettings,
+  loadManagedCustomers,
+  loadStockThresholds,
+  saveAdminDarkMode,
+  saveStockThreshold,
+} from '../services/adminDashboardService';
+import { loadReturnRequests } from '../services/accountService';
 import {
   ConsultationBookingRecord,
+  DEFAULT_ADMIN_EMAIL,
+  DEFAULT_ADMIN_PASSWORD,
   deleteProductFromSupabase,
   deleteProductImageFromStorage,
   fetchAllOrdersForAdminFromSupabase,
@@ -51,18 +76,42 @@ import {
   uploadProductImageToStorage,
 } from '../services/api';
 import {
+  loadBundles,
+  loadCoupons,
+  saveBundles,
+  saveCoupons,
+} from '../services/storeExtras';
+import {
+  AdminManagedCustomer,
+  AdminSectionId,
+  AdminSettings,
+  BasketPackage,
   CategoryFilter,
   ContactInquiryPayload,
+  CouponCode,
   CustomerProfile,
   OrderReceipt,
   Product,
   ProductImageRecord,
 } from '../types';
+import { AdminCustomersEnhanced } from './AdminCustomersEnhanced';
+import { AdminInventoryAlertsPanel } from './AdminInventoryAlertsPanel';
+import { AdminOverviewPanel } from './AdminOverviewPanel';
+import {
+  AdminProductAdvancedFields,
+  ProductAdvancedValues,
+} from './AdminProductAdvancedFields';
+import { AdminReportsPanel } from './AdminReportsPanel';
+import { AdminReturnsManager } from './AdminReturnsManager';
+import { AdminAdvanced2026Hub } from './AdminAdvanced2026Hub';
+import { AdminSettingsPanel } from './AdminSettingsPanel';
+import { AdminShippingManager } from './AdminShippingManager';
 import { ResilientImage } from './ResilientImage';
 
 interface AdminProductGalleryManagerProps {
   profile: CustomerProfile;
   products: Product[];
+  bundles?: BasketPackage[];
   orders?: OrderReceipt[];
   onGoToLogin: () => void;
   onAdminClaimed: () => Promise<void> | void;
@@ -73,13 +122,23 @@ interface AdminProductGalleryManagerProps {
   onUpdateProduct?: (product: Product) => void;
   onAddNewProduct?: (product: Product) => void;
   onDeleteProduct?: (productId: string) => void;
+  onUpdateBundles?: (bundles: BasketPackage[]) => void;
   onUpdateOrderStatus?: (orderId: string, status: OrderReceipt['status']) => void;
+  onOrderTrackingUpdated?: (
+    orderId: string,
+    patch: {
+      status: string;
+      trackingNumber?: string;
+      courierName?: string;
+      estimatedDeliveryDate?: string;
+    }
+  ) => void;
   onMergeRemoteOrders?: (remoteOrders: OrderReceipt[]) => void;
   onRefreshSale?: () => Promise<void> | void;
   onBackToWebsite?: () => void;
 }
 
-const DEFAULT_ADMIN_KEY = '59115911';
+const DEFAULT_ADMIN_KEY = DEFAULT_ADMIN_PASSWORD;
 const ADMIN_STORAGE_KEY = 'karar_admin_secret_key';
 
 export const AdminProductGalleryManager: React.FC<
@@ -87,12 +146,15 @@ export const AdminProductGalleryManager: React.FC<
 > = ({
   profile,
   products,
+  bundles: externalBundles,
   orders = [],
   onSaveProductGallery,
   onUpdateProduct,
   onAddNewProduct,
   onDeleteProduct,
+  onUpdateBundles,
   onUpdateOrderStatus,
+  onOrderTrackingUpdated,
   onMergeRemoteOrders,
   onRefreshSale,
   onBackToWebsite,
@@ -128,10 +190,61 @@ export const AdminProductGalleryManager: React.FC<
     }
   }, []);
 
-  // Active Admin Section ('products' | 'orders' | 'customers' | 'categories')
-  const [activeSection, setActiveSection] = useState<
-    'products' | 'orders' | 'customers' | 'categories'
-  >('products');
+  // Active Admin Section
+  const [activeSection, setActiveSection] = useState<AdminSectionId>('overview');
+  const [adminDarkMode, setAdminDarkMode] = useState<boolean>(() => loadAdminDarkMode());
+  const [adminSettings, setAdminSettings] = useState<AdminSettings>(() => loadAdminSettings());
+  const [stockThresholds, setStockThresholds] = useState<Record<string, number>>(() =>
+    loadStockThresholds()
+  );
+  const [managedCustomers, setManagedCustomers] = useState<AdminManagedCustomer[]>(() =>
+    loadManagedCustomers()
+  );
+  const returnRequests = useMemo(() => loadReturnRequests(), [activeSection, orders.length]);
+  const lowStockAlertsCount = useMemo(
+    () =>
+      computeLowStockAlerts(
+        products,
+        stockThresholds,
+        adminSettings.defaultLowStockThreshold
+      ).length,
+    [products, stockThresholds, adminSettings.defaultLowStockThreshold]
+  );
+  const handleToggleDarkMode = () => {
+    setAdminDarkMode((prev) => {
+      const next = !prev;
+      saveAdminDarkMode(next);
+      return next;
+    });
+  };
+  const handleSaveProductThreshold = (productId: string, threshold: number) => {
+    const next = saveStockThreshold(productId, threshold);
+    setStockThresholds(next);
+  };
+  const actorEmail = profile.email || DEFAULT_ADMIN_EMAIL;
+
+  // Bundles & Coupons Management State
+  const [managedBundles, setManagedBundles] = useState<BasketPackage[]>(
+    () => externalBundles ?? loadBundles()
+  );
+  useEffect(() => {
+    if (externalBundles) setManagedBundles(externalBundles);
+  }, [externalBundles]);
+
+  const [newBundleTitle, setNewBundleTitle] = useState('');
+  const [newBundleCategory, setNewBundleCategory] = useState<CategoryFilter>('All');
+  const [newBundlePrice, setNewBundlePrice] = useState('2990');
+  const [newBundleOrigPrice, setNewBundleOrigPrice] = useState('3750');
+  const [newBundleBadge, setNewBundleBadge] = useState('BUNDLE DEAL');
+  const [newBundleItems, setNewBundleItems] = useState('');
+  const [newBundleDesc, setNewBundleDesc] = useState('');
+
+  const [coupons, setCoupons] = useState<CouponCode[]>(() => loadCoupons());
+  const [newCouponCode, setNewCouponCode] = useState('');
+  const [newCouponType, setNewCouponType] = useState<'percent' | 'flat'>('percent');
+  const [newCouponValue, setNewCouponValue] = useState('15');
+  const [newCouponMinOrder, setNewCouponMinOrder] = useState('1000');
+  const [newCouponDesc, setNewCouponDesc] = useState('');
 
   // Mobile menu toggle
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -201,6 +314,25 @@ export const AdminProductGalleryManager: React.FC<
     'Classical Tibb-e-Unani formulation prepared with hand-graded botanical herbs to restore natural digestive balance.'
   );
   const [newImageUrl, setNewImageUrl] = useState('/assets/aistudio/image_660cf042.png');
+  const [newStockStatus, setNewStockStatus] = useState<
+    'in-stock' | 'low-stock' | 'upcoming'
+  >('in-stock');
+  const [newStockCount, setNewStockCount] = useState('25');
+  const [newAdvanced, setNewAdvanced] = useState<ProductAdvancedValues>({
+    productType: 'simple',
+    subcategory: '',
+    sku: '',
+    barcode: '',
+    tags: [],
+    relatedProductIds: [],
+    galleryUrls: [],
+    videoUrls: [],
+    variations: [],
+    isFeatured: false,
+    isDigital: false,
+    digitalFileName: '',
+    digitalDownloadUrl: '',
+  });
 
   // Loading & Feedback
   const [uploadingSlot, setUploadingSlot] = useState<number | null>(null);
@@ -232,21 +364,21 @@ export const AdminProductGalleryManager: React.FC<
     setAdminPasswordError(null);
     setForgotPwdHint(false);
 
-    const trimmedEmail = adminEmailInput.trim();
-    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmedEmail)) {
+    const trimmedEmail = adminEmailInput.trim().toLowerCase();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmedEmail)) {
       setAdminPasswordError('Please enter a valid admin email address.');
       return;
     }
 
     const expected = getExpectedAdminPassword();
+    const isEmailValid = trimmedEmail === DEFAULT_ADMIN_EMAIL.toLowerCase();
+    const isPasswordValid = adminPasswordInput.trim() === expected;
 
-    if (adminPasswordInput.trim() === expected) {
+    if (isEmailValid && isPasswordValid) {
       try {
         if (rememberMe) {
           localStorage.setItem('karar_admin_remember_me', 'true');
-          if (trimmedEmail) {
-            localStorage.setItem('karar_admin_remember_email', trimmedEmail);
-          }
+          localStorage.setItem('karar_admin_remember_email', adminEmailInput.trim());
         } else {
           localStorage.removeItem('karar_admin_remember_me');
           localStorage.removeItem('karar_admin_remember_email');
@@ -257,7 +389,7 @@ export const AdminProductGalleryManager: React.FC<
       setIsAdminAuthenticated(true);
       setAdminPasswordInput('');
     } else {
-      setAdminPasswordError('Incorrect admin password. Please try again.');
+      setAdminPasswordError('Incorrect admin email or password. Please try again.');
     }
   };
 
@@ -806,20 +938,41 @@ export const AdminProductGalleryManager: React.FC<
     const origPriceNum = newOrigPrice ? parseInt(newOrigPrice, 10) : undefined;
     const discountNum = newDiscount ? parseInt(newDiscount, 10) : undefined;
 
+    const primaryImg = newImageUrl.trim() || '/assets/aistudio/image_660cf042.png';
+    const combinedGallery = Array.from(
+      new Set([primaryImg, ...newAdvanced.galleryUrls].filter(Boolean))
+    );
+    const totalStock =
+      newAdvanced.productType === 'variable' && newAdvanced.variations.length > 0
+        ? newAdvanced.variations.reduce((sum, v) => sum + (v.stockCount || 0), 0)
+        : Math.max(0, parseInt(newStockCount, 10) || 0);
+
     const newProd: Product = {
       id: slugId,
       title: newTitle.trim(),
       subtitle: newSubtitle.trim(),
+      productType: newAdvanced.productType,
       category: newCategory,
       categoryLabel: newCategoryLabel,
+      subcategory: newAdvanced.subcategory.trim() || undefined,
       price: priceNum,
       originalPrice: origPriceNum,
       discountPercent: discountNum,
       rating: 5.0,
       reviewsCount: 1,
-      image: newImageUrl.trim() || '/assets/aistudio/image_660cf042.png',
+      image: primaryImg,
       imageAlt: `${newTitle} Pure Unani Formulation`,
-      gallery: [newImageUrl.trim() || '/assets/aistudio/image_660cf042.png'],
+      gallery: combinedGallery,
+      videoUrls: newAdvanced.videoUrls,
+      variations: newAdvanced.variations,
+      sku: newAdvanced.sku.trim() || undefined,
+      barcode: newAdvanced.barcode.trim() || undefined,
+      tags: newAdvanced.tags,
+      relatedProductIds: newAdvanced.relatedProductIds,
+      isFeatured: newAdvanced.isFeatured,
+      isDigital: newAdvanced.isDigital || newAdvanced.productType === 'digital',
+      digitalFileName: newAdvanced.digitalFileName.trim() || undefined,
+      digitalDownloadUrl: newAdvanced.digitalDownloadUrl.trim() || undefined,
       packSize: newPackSize.trim() || '250g Jar',
       mizaj: newMizaj.trim() || 'Balanced (Motadil)',
       dosage: newDosage.trim(),
@@ -828,8 +981,8 @@ export const AdminProductGalleryManager: React.FC<
         .map((s) => s.trim())
         .filter(Boolean),
       description: newDescription.trim(),
-      stockStatus: 'in-stock',
-      stockCount: 25,
+      stockStatus: newStockStatus,
+      stockCount: totalStock,
     };
 
     onAddNewProduct?.(newProd);
@@ -845,6 +998,23 @@ export const AdminProductGalleryManager: React.FC<
     // Reset Form
     setNewTitle('');
     setNewSubtitle('');
+    setNewStockStatus('in-stock');
+    setNewStockCount('25');
+    setNewAdvanced({
+      productType: 'simple',
+      subcategory: '',
+      sku: '',
+      barcode: '',
+      tags: [],
+      relatedProductIds: [],
+      galleryUrls: [],
+      videoUrls: [],
+      variations: [],
+      isFeatured: false,
+      isDigital: false,
+      digitalFileName: '',
+      digitalDownloadUrl: '',
+    });
   };
 
   // Delete Product Handler
@@ -894,7 +1064,7 @@ export const AdminProductGalleryManager: React.FC<
         {/* Main Split-Screen Container */}
         <div className="flex-1 flex flex-col lg:flex-row relative">
           {/* LEFT PANEL: Deep Forest Green with Curved Golden Edge & Herbal Background */}
-          <div className="relative w-full lg:w-[54%] bg-[#073c1f] text-white flex flex-col justify-between px-6 sm:px-12 lg:px-16 py-10 sm:py-12 overflow-hidden">
+          <div className="relative w-full lg:w-[54%] bg-[#054223] text-white flex flex-col justify-between px-6 sm:px-12 lg:px-16 py-10 sm:py-12 overflow-hidden">
             {/* Subtle Bottom Botanical Mortar Photo Overlay */}
             <div
               className="pointer-events-none absolute inset-x-0 bottom-0 h-[44%] opacity-28 mix-blend-luminosity bg-cover bg-bottom"
@@ -942,7 +1112,7 @@ export const AdminProductGalleryManager: React.FC<
             <div className="relative z-10 flex flex-col gap-6 max-w-lg my-auto py-4">
               {/* Top Brand Lockup */}
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-[#0b4a26]/90 border border-[#cfa43b]/40 p-1.5 flex items-center justify-center shrink-0 shadow-sm">
+                <div className="w-12 h-12 rounded-xl bg-[#054223]/90 border border-[#cfa43b]/40 p-1.5 flex items-center justify-center shrink-0 shadow-sm">
                   <ResilientImage
                     src="/assets/aistudio/image_660cf042.png"
                     alt="Karar Matab Crest"
@@ -968,7 +1138,7 @@ export const AdminProductGalleryManager: React.FC<
 
               {/* ADMIN PORTAL Badge */}
               <div>
-                <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-[#cfa43b]/60 bg-[#0b4a26]/60 text-[#f3dca0] text-[10px] font-extrabold tracking-widest uppercase">
+                <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-[#cfa43b]/60 bg-[#054223]/60 text-[#f3dca0] text-[10px] font-extrabold tracking-widest uppercase">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#e3b548]" />
                   <span>ADMIN PORTAL</span>
                 </span>
@@ -1011,7 +1181,7 @@ export const AdminProductGalleryManager: React.FC<
                     key={feat.label}
                     className="flex items-center gap-3.5 py-3.5"
                   >
-                    <div className="w-8 h-8 rounded-full border border-[#cfa43b]/60 bg-[#0b4a26]/80 flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-full border border-[#cfa43b]/60 bg-[#054223]/80 flex items-center justify-center shrink-0">
                       {feat.icon}
                     </div>
                     <span className="text-sm font-semibold text-white/95">
@@ -1062,7 +1232,7 @@ export const AdminProductGalleryManager: React.FC<
                   <span className="h-[1px] flex-1 bg-[#cfa43b]/70" />
                 </div>
 
-                <span className="font-display-serif text-2xl font-extrabold text-[#0b4a26] tracking-tight mt-1">
+                <span className="font-display-serif text-2xl font-extrabold text-[#054223] tracking-tight mt-1">
                   Karar Matab
                 </span>
                 <div className="flex items-center gap-2 mt-0.5">
@@ -1107,13 +1277,15 @@ export const AdminProductGalleryManager: React.FC<
               {/* Form */}
               <form onSubmit={handleVerifyPassword} className="flex flex-col gap-3.5">
                 {/* Email Input with Addon Icon */}
-                <div className="flex items-stretch rounded-xl border border-[#d5ddd7] bg-white overflow-hidden focus-within:border-[#0b4a26] focus-within:ring-2 focus-within:ring-[#0b4a26]/15 transition-all">
+                <div className="flex items-stretch rounded-xl border border-[#d5ddd7] bg-white overflow-hidden focus-within:border-[#054223] focus-within:ring-2 focus-within:ring-[#054223]/15 transition-all">
                   <div className="w-11 bg-[#f8faf8] border-r border-[#e4eae5] flex items-center justify-center text-[#4b5b52] shrink-0">
                     <Mail className="w-4 h-4" />
                   </div>
                   <input
                     id="admin-email-field"
                     type="email"
+                    required
+                    autoFocus={!adminEmailInput}
                     value={adminEmailInput}
                     onChange={(e) => {
                       setAdminEmailInput(e.target.value);
@@ -1126,7 +1298,7 @@ export const AdminProductGalleryManager: React.FC<
                 </div>
 
                 {/* Password Input with Lock Icon & Eye Toggle */}
-                <div className="flex items-stretch rounded-xl border border-[#d5ddd7] bg-white overflow-hidden focus-within:border-[#0b4a26] focus-within:ring-2 focus-within:ring-[#0b4a26]/15 transition-all relative">
+                <div className="flex items-stretch rounded-xl border border-[#d5ddd7] bg-white overflow-hidden focus-within:border-[#054223] focus-within:ring-2 focus-within:ring-[#054223]/15 transition-all relative">
                   <div className="w-11 bg-[#f8faf8] border-r border-[#e4eae5] flex items-center justify-center text-[#4b5b52] shrink-0">
                     <Lock className="w-4 h-4" />
                   </div>
@@ -1134,7 +1306,7 @@ export const AdminProductGalleryManager: React.FC<
                     id="admin-password-field"
                     type={showPassword ? 'text' : 'password'}
                     required
-                    autoFocus
+                    autoFocus={Boolean(adminEmailInput)}
                     value={adminPasswordInput}
                     onChange={(e) => {
                       setAdminPasswordInput(e.target.value);
@@ -1148,7 +1320,7 @@ export const AdminProductGalleryManager: React.FC<
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="px-3 flex items-center justify-center text-[#707971] hover:text-[#0b4a26]"
+                    className="px-3 flex items-center justify-center text-[#707971] hover:text-[#054223]"
                   >
                     {showPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -1165,7 +1337,7 @@ export const AdminProductGalleryManager: React.FC<
                       type="checkbox"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
-                      className="w-3.5 h-3.5 rounded border-[#cbd5ce] text-[#0b4a26] focus:ring-[#0b4a26]"
+                      className="w-3.5 h-3.5 rounded border-[#cbd5ce] text-[#054223] focus:ring-[#054223]"
                     />
                     <span className="font-medium">Remember Me</span>
                   </label>
@@ -1173,7 +1345,7 @@ export const AdminProductGalleryManager: React.FC<
                   <button
                     type="button"
                     onClick={() => setForgotPwdHint((prev) => !prev)}
-                    className="font-bold text-[#0b4a26] hover:underline"
+                    className="font-bold text-[#054223] hover:underline"
                   >
                     Forgot Password?
                   </button>
@@ -1182,7 +1354,7 @@ export const AdminProductGalleryManager: React.FC<
                 {/* Sign In CTA Button */}
                 <button
                   type="submit"
-                  className="w-full py-3 rounded-xl bg-[#0b4a26] hover:bg-[#08381c] text-white text-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 mt-1"
+                  className="w-full py-3 rounded-xl bg-[#054223] hover:bg-[#032e18] text-white text-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 mt-1"
                 >
                   <LogIn className="w-4 h-4 text-[#f6c431]" />
                   <span>Sign In</span>
@@ -1201,7 +1373,7 @@ export const AdminProductGalleryManager: React.FC<
                   <button
                     type="button"
                     onClick={onBackToWebsite}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0b4a26] hover:text-[#08381c] hover:underline transition-colors"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#054223] hover:text-[#032e18] hover:underline transition-colors"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Back to Website</span>
@@ -1212,7 +1384,7 @@ export const AdminProductGalleryManager: React.FC<
                 <div className="flex items-center gap-2 pt-2 border-t border-[#f1efe6] w-full justify-center">
                   <ShieldCheck className="w-5 h-5 text-[#149e49] shrink-0" />
                   <div className="text-left leading-tight">
-                    <span className="text-[11px] font-bold text-[#0b4a26] block">
+                    <span className="text-[11px] font-bold text-[#054223] block">
                       Secure Admin Access
                     </span>
                     <span className="text-[10px] text-[#707971] block">
@@ -1226,7 +1398,7 @@ export const AdminProductGalleryManager: React.FC<
         </div>
 
         {/* Bottom Copyright Strip */}
-        <footer className="w-full bg-[#073c1f] border-t border-[#cfa43b]/35 py-3 px-6 flex items-center justify-center gap-4 text-[11px] text-[#e5d29c] shrink-0">
+        <footer className="w-full bg-[#054223] border-t border-[#cfa43b]/35 py-3 px-6 flex items-center justify-center gap-4 text-[11px] text-[#e5d29c] shrink-0">
           <span className="hidden sm:block h-[1px] flex-1 max-w-xs bg-[#cfa43b]/40" />
           <span className="font-medium tracking-wide">
             &copy; {new Date().getFullYear()} Karar Matab. All rights reserved.
@@ -1243,12 +1415,28 @@ export const AdminProductGalleryManager: React.FC<
   const activePreview = draftImages[previewIdx] ?? draftImages[0];
 
   return (
-    <div className="w-full min-h-screen bg-[#e8f6f0] p-2 sm:p-5 lg:p-7 flex flex-col items-center justify-center">
-      <div className="w-full max-w-7xl bg-white rounded-3xl shadow-xl border border-[#d6ebd9]/80 overflow-hidden flex flex-col lg:flex-row min-h-[820px]">
+    <div
+      className={`w-full min-h-screen p-2 sm:p-4 lg:p-6 flex flex-col items-center justify-center transition-colors ${
+        adminDarkMode ? 'bg-slate-950 text-slate-100' : 'bg-[#e8f6f0] text-[#101f16]'
+      }`}
+    >
+      <div
+        className={`w-full max-w-[1440px] rounded-3xl shadow-xl border overflow-hidden flex flex-col lg:flex-row min-h-[820px] ${
+          adminDarkMode
+            ? 'bg-slate-900 border-slate-800'
+            : 'bg-white border-[#d6ebd9]/80'
+        }`}
+      >
         {/* ===================================================================
-            SIDEBAR (Clean, focused exclusively on Products + Refresh Sale)
+            SIDEBAR (Enterprise 13-Section Navigation + Bundles/Coupons)
             =================================================================== */}
-        <aside className="w-full lg:w-64 bg-[#ffffff] border-r border-[#e8f2ec] p-5 flex flex-col justify-between shrink-0">
+        <aside
+          className={`w-full lg:w-64 border-r p-4 flex flex-col justify-between shrink-0 ${
+            adminDarkMode
+              ? 'bg-slate-900 border-slate-800'
+              : 'bg-white border-[#e8f2ec]'
+          }`}
+        >
           <div className="flex flex-col gap-6">
             {/* Brand Header */}
             <div className="flex items-center justify-between">
@@ -1265,7 +1453,7 @@ export const AdminProductGalleryManager: React.FC<
                   <h1 className="font-extrabold text-base text-[#101f16] tracking-tight">
                     Karar Matab
                   </h1>
-                  <span className="text-[11px] font-semibold text-[#0b4a26]">
+                  <span className="text-[11px] font-semibold text-[#054223]">
                     Admin Portal
                   </span>
                 </div>
@@ -1275,7 +1463,7 @@ export const AdminProductGalleryManager: React.FC<
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen((o) => !o)}
-                className="lg:hidden p-2 rounded-lg text-[#0b4a26] hover:bg-[#f1faf5]"
+                className="lg:hidden p-2 rounded-lg text-[#054223] hover:bg-[#f1faf5]"
                 aria-label="Toggle admin navigation"
               >
                 <Boxes className="w-5 h-5" />
@@ -1289,154 +1477,100 @@ export const AdminProductGalleryManager: React.FC<
                 mobileMenuOpen ? 'flex' : 'hidden lg:flex'
               }`}
             >
-              {/* 1. Products Tab */}
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveSection('products');
-                  setMobileMenuOpen(false);
-                }}
-                className={`flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-bold transition-all ${
-                  activeSection === 'products'
-                    ? 'bg-[#0b4a26] text-white shadow-sm'
-                    : 'text-[#101f16] bg-[#f7faf8] hover:bg-[#eaf5ee]'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <Package
-                    className={`w-4 h-4 ${
-                      activeSection === 'products'
-                        ? 'text-[#f6c431]'
-                        : 'text-[#0b4a26]'
+              {/* Enterprise Admin Sidebar (All 13 Sections + Bundles & Coupons) */}
+              {(
+                [
+                  { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard, badge: null },
+                  { id: 'analytics', label: 'Analytics', icon: BarChart3, badge: null },
+                  { id: 'orders', label: 'Orders', icon: ShoppingCart, badge: String(orders.length) },
+                  { id: 'products', label: 'Products', icon: Package, badge: String(products.length) },
+                  { id: 'categories', label: 'Categories', icon: Layers, badge: '8' },
+                  { id: 'customers', label: 'Customers', icon: Users, badge: String(Math.max(customerDirectory.length, managedCustomers.length)) },
+                  { id: 'inventory', label: 'Inventory', icon: Boxes, badge: null },
+                  {
+                    id: 'low-stock',
+                    label: 'Low Stock Alerts',
+                    icon: AlertTriangle,
+                    badge: lowStockAlertsCount > 0 ? String(lowStockAlertsCount) : '0',
+                    alert: lowStockAlertsCount > 0,
+                  },
+                  { id: 'reports', label: 'Revenue Reports', icon: FileSpreadsheet, badge: null },
+                  { id: 'best-sellers', label: 'Best-Selling Products', icon: Award, badge: null },
+                  { id: 'returns', label: 'Refund Management', icon: RotateCcw, badge: 'RMA' },
+                  { id: 'shipping', label: 'Shipping Management', icon: Truck, badge: null },
+                  { id: 'bundles', label: 'Bundles', icon: Gift, badge: String(managedBundles.length) },
+                  { id: 'coupons', label: 'Coupons', icon: Tag, badge: String(coupons.filter((c) => c.active).length) },
+                  { id: 'advanced-2026', label: 'Advanced Features', icon: Sparkles, badge: '14' },
+                  { id: 'settings', label: 'Settings', icon: Settings, badge: null },
+                ] as Array<{
+                  id: AdminSectionId;
+                  label: string;
+                  icon: React.ComponentType<{ className?: string }>;
+                  badge: string | null;
+                  alert?: boolean;
+                }>
+              ).map((item) => {
+                const Icon = item.icon;
+                const active = activeSection === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveSection(item.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                      active
+                        ? 'bg-[#054223] text-white shadow-xs'
+                        : adminDarkMode
+                        ? 'text-slate-200 hover:bg-slate-800'
+                        : 'text-[#101f16] hover:bg-[#eaf5ee]'
                     }`}
-                  />
-                  <span>Products</span>
-                </div>
-                <span
-                  className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full tabular-nums ${
-                    activeSection === 'products'
-                      ? 'bg-[#f6c431] text-[#101f16]'
-                      : 'bg-[#e3f4ec] text-[#0b4a26]'
-                  }`}
-                >
-                  {products.length}
-                </span>
-              </button>
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Icon
+                        className={`w-4 h-4 shrink-0 ${
+                          active
+                            ? 'text-[#f6c431]'
+                            : item.alert
+                            ? 'text-amber-500'
+                            : adminDarkMode
+                            ? 'text-emerald-400'
+                            : 'text-[#054223]'
+                        }`}
+                      />
+                      <span className="truncate">{item.label}</span>
+                    </div>
+                    {item.badge !== null ? (
+                      <span
+                        className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full tabular-nums shrink-0 ${
+                          active
+                            ? 'bg-[#f6c431] text-[#101f16]'
+                            : item.alert
+                            ? 'bg-rose-500 text-white'
+                            : adminDarkMode
+                            ? 'bg-slate-800 text-slate-300'
+                            : 'bg-[#e3f4ec] text-[#054223]'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
 
-              {/* 2. Customer Orders Tab */}
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveSection('orders');
-                  setMobileMenuOpen(false);
-                }}
-                className={`flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-bold transition-all ${
-                  activeSection === 'orders'
-                    ? 'bg-[#0b4a26] text-white shadow-sm'
-                    : 'text-[#101f16] bg-[#f7faf8] hover:bg-[#eaf5ee]'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <ShoppingCart
-                    className={`w-4 h-4 ${
-                      activeSection === 'orders'
-                        ? 'text-[#f6c431]'
-                        : 'text-[#0b4a26]'
-                    }`}
-                  />
-                  <span>Orders</span>
-                </div>
-                <span
-                  className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full tabular-nums ${
-                    activeSection === 'orders'
-                      ? 'bg-[#f6c431] text-[#101f16]'
-                      : pendingOrdersCount > 0
-                      ? 'bg-[#f6c431] text-[#101f16]'
-                      : 'bg-[#e3f4ec] text-[#0b4a26]'
-                  }`}
-                >
-                  {orders.length}
-                </span>
-              </button>
-
-              {/* 3. Customers Tab */}
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveSection('customers');
-                  setMobileMenuOpen(false);
-                }}
-                className={`flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-bold transition-all ${
-                  activeSection === 'customers'
-                    ? 'bg-[#0b4a26] text-white shadow-sm'
-                    : 'text-[#101f16] bg-[#f7faf8] hover:bg-[#eaf5ee]'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <Users
-                    className={`w-4 h-4 ${
-                      activeSection === 'customers'
-                        ? 'text-[#f6c431]'
-                        : 'text-[#0b4a26]'
-                    }`}
-                  />
-                  <span>Customers</span>
-                </div>
-                <span
-                  className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full tabular-nums ${
-                    activeSection === 'customers'
-                      ? 'bg-[#f6c431] text-[#101f16]'
-                      : 'bg-[#e3f4ec] text-[#0b4a26]'
-                  }`}
-                >
-                  {customerDirectory.length}
-                </span>
-              </button>
-
-              {/* 4. Categories Tab */}
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveSection('categories');
-                  setMobileMenuOpen(false);
-                }}
-                className={`flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-bold transition-all ${
-                  activeSection === 'categories'
-                    ? 'bg-[#0b4a26] text-white shadow-sm'
-                    : 'text-[#101f16] bg-[#f7faf8] hover:bg-[#eaf5ee]'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <Layers
-                    className={`w-4 h-4 ${
-                      activeSection === 'categories'
-                        ? 'text-[#f6c431]'
-                        : 'text-[#0b4a26]'
-                    }`}
-                  />
-                  <span>Categories</span>
-                </div>
-                <span
-                  className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full tabular-nums ${
-                    activeSection === 'categories'
-                      ? 'bg-[#f6c431] text-[#101f16]'
-                      : 'bg-[#e3f4ec] text-[#0b4a26]'
-                  }`}
-                >
-                  8
-                </span>
-              </button>
-
-              {/* 5. Quick Action: Refresh Sale & Catalog */}
+              {/* Quick Action: Refresh Sale & Catalog */}
               <button
                 type="button"
                 onClick={handleTriggerSaleRefresh}
                 disabled={isRefreshingSale}
-                className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all text-[#0b4a26] bg-[#f0faf4] hover:bg-[#e0f5ea] border border-[#cbe8dc] disabled:opacity-60"
+                className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all text-[#054223] bg-[#f0faf4] hover:bg-[#e0f5ea] border border-[#cbe8dc] disabled:opacity-60"
               >
                 <div className="flex items-center gap-2.5">
                   <RefreshCw
-                    className={`w-4 h-4 text-[#0b4a26] ${
+                    className={`w-4 h-4 text-[#054223] ${
                       isRefreshingSale ? 'animate-spin' : ''
                     }`}
                   />
@@ -1452,10 +1586,10 @@ export const AdminProductGalleryManager: React.FC<
                 <button
                   type="button"
                   onClick={onBackToWebsite}
-                  className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all text-[#0b4a26] bg-[#f0faf4] hover:bg-[#dff5e8] border border-[#b2e2cd]"
+                  className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all text-[#054223] bg-[#f0faf4] hover:bg-[#dff5e8] border border-[#b2e2cd]"
                 >
                   <div className="flex items-center gap-2.5">
-                    <ArrowLeft className="w-4 h-4 text-[#0b4a26]" />
+                    <ArrowLeft className="w-4 h-4 text-[#054223]" />
                     <span>Exit Admin</span>
                   </div>
                   <span className="text-[10px] font-bold text-[#446653]">
@@ -1471,19 +1605,19 @@ export const AdminProductGalleryManager: React.FC<
                 </span>
                 <div className="flex items-center justify-between text-xs text-[#404942]">
                   <span>Saved Orders:</span>
-                  <span className="font-extrabold text-[#0b4a26] tabular-nums">
+                  <span className="font-extrabold text-[#054223] tabular-nums">
                     {orders.length}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-xs text-[#404942]">
                   <span>Customers:</span>
-                  <span className="font-extrabold text-[#0b4a26] tabular-nums">
+                  <span className="font-extrabold text-[#054223] tabular-nums">
                     {customerDirectory.length}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-xs text-[#404942]">
                   <span>On Sale / Deals:</span>
-                  <span className="font-extrabold text-[#0b4a26] tabular-nums">
+                  <span className="font-extrabold text-[#054223] tabular-nums">
                     {saleProductsCount}
                   </span>
                 </div>
@@ -1503,7 +1637,7 @@ export const AdminProductGalleryManager: React.FC<
               <button
                 type="button"
                 onClick={onBackToWebsite}
-                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#0b4a26] bg-[#eef8f3] hover:bg-[#d8f2e3] transition-colors border border-[#bce4cc]"
+                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#054223] bg-[#eef8f3] hover:bg-[#d8f2e3] transition-colors border border-[#bce4cc]"
               >
                 <div className="flex items-center gap-2">
                   <ArrowLeft className="w-3.5 h-3.5" />
@@ -1527,28 +1661,80 @@ export const AdminProductGalleryManager: React.FC<
         {/* ===================================================================
             MAIN CANVAS: PRODUCTS MANAGEMENT & 4-PHOTO GALLERY STUDIO
             =================================================================== */}
-        <main className="flex-1 bg-[#fcfdfd] flex flex-col min-w-0">
-          {/* Top Bar with Search & Action Controls */}
-          <div className="h-18 px-5 sm:px-8 border-b border-[#edf4f0] bg-white flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <main
+          className={`flex-1 flex flex-col min-w-0 ${
+            adminDarkMode ? 'bg-slate-950 text-slate-100' : 'bg-[#fcfdfd] text-[#101f16]'
+          }`}
+        >
+          {/* Top Bar with Search, Low-Stock Bell, Dark Mode & Action Controls */}
+          <div
+            className={`min-h-[68px] py-2.5 px-5 sm:px-7 border-b flex flex-wrap items-center justify-between gap-3 shrink-0 ${
+              adminDarkMode
+                ? 'bg-slate-900 border-slate-800'
+                : 'bg-white border-[#edf4f0]'
+            }`}
+          >
             <div className="flex items-center gap-3">
-              <h2 className="text-xl font-extrabold text-[#101f16]">
-                {activeSection === 'orders'
+              <h2 className="text-lg sm:text-xl font-extrabold">
+                {activeSection === 'overview'
+                  ? 'Dashboard Overview'
+                  : activeSection === 'analytics'
+                  ? 'Sales & Growth Analytics'
+                  : activeSection === 'inventory'
+                  ? 'Inventory Management'
+                  : activeSection === 'low-stock'
+                  ? 'Low Stock Alerts'
+                  : activeSection === 'reports'
+                  ? 'Revenue Reports'
+                  : activeSection === 'best-sellers'
+                  ? 'Best-Selling Products'
+                  : activeSection === 'settings'
+                  ? 'Settings & Audit Logs'
+                  : activeSection === 'orders'
                   ? 'Customer Orders'
+                  : activeSection === 'shipping'
+                  ? 'Shipping & Delivery Management'
+                  : activeSection === 'returns'
+                  ? 'Refund Management'
+                  : activeSection === 'bundles'
+                  ? 'Bundle Deals Management'
+                  : activeSection === 'coupons'
+                  ? 'Coupons & Promo Codes'
                   : activeSection === 'customers'
-                  ? 'Customer Directory'
+                  ? 'Customer Management'
                   : activeSection === 'categories'
                   ? 'Health Categories'
-                  : 'Product Management'}
+                  : 'Product & Stock Management'}
               </h2>
-              <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#e3f4ec] text-[#0b4a26] tabular-nums">
-                {activeSection === 'orders'
-                  ? `${orders.length} Orders`
-                  : activeSection === 'customers'
-                  ? `${customerDirectory.length} Customers`
-                  : activeSection === 'categories'
-                  ? `${categorySummaries.length} Categories`
-                  : `${products.length} Products`}
-              </span>
+              <button
+                type="button"
+                onClick={() => setActiveSection('low-stock')}
+                className={`relative p-2 rounded-xl border transition-colors ${
+                  adminDarkMode
+                    ? 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
+                    : 'bg-[#f4faf6] border-[#d6ebd9] text-[#054223] hover:bg-[#e3f4ec]'
+                }`}
+                title="Low Stock Notifications"
+              >
+                <Bell className="w-4 h-4" />
+                {lowStockAlertsCount > 0 ? (
+                  <span className="absolute -top-1 -right-1 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-extrabold tabular-nums">
+                    {lowStockAlertsCount}
+                  </span>
+                ) : null}
+              </button>
+              <button
+                type="button"
+                onClick={handleToggleDarkMode}
+                className={`p-2 rounded-xl border transition-colors ${
+                  adminDarkMode
+                    ? 'bg-slate-800 border-slate-700 text-amber-300 hover:bg-slate-700'
+                    : 'bg-[#f4faf6] border-[#d6ebd9] text-[#054223] hover:bg-[#e3f4ec]'
+                }`}
+                title={adminDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              >
+                {adminDarkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
             </div>
 
             <div className="flex items-center gap-2.5 sm:gap-3">
@@ -1584,7 +1770,7 @@ export const AdminProductGalleryManager: React.FC<
                       ? 'Search categories...'
                       : 'Search products, prices...'
                   }
-                  className="pl-9 pr-3 py-1.5 rounded-full bg-[#f4faf6] border border-[#d6ebd9] text-xs text-[#101f16] focus:outline-none focus:border-[#0b4a26] w-56"
+                  className="pl-9 pr-3 py-1.5 rounded-full bg-[#f4faf6] border border-[#d6ebd9] text-xs text-[#101f16] focus:outline-none focus:border-[#054223] w-56"
                 />
               </div>
 
@@ -1641,7 +1827,7 @@ export const AdminProductGalleryManager: React.FC<
                   <button
                     type="button"
                     onClick={() => setShowAddProductModal(true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs font-bold shadow-xs transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#054223] hover:bg-[#032e18] text-white text-xs font-bold shadow-xs transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5 text-[#f6c431]" />
                     <span>Add Product</span>
@@ -1654,10 +1840,10 @@ export const AdminProductGalleryManager: React.FC<
                 <button
                   type="button"
                   onClick={onBackToWebsite}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#f0faf4] hover:bg-[#dcf4e6] text-[#0b4a26] border border-[#a2deb8] text-xs font-bold transition-all shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#f0faf4] hover:bg-[#dcf4e6] text-[#054223] border border-[#a2deb8] text-xs font-bold transition-all shadow-xs"
                   title="Exit admin and return to website"
                 >
-                  <ArrowUpRight className="w-3.5 h-3.5 text-[#0b4a26]" />
+                  <ArrowUpRight className="w-3.5 h-3.5 text-[#054223]" />
                   <span>Exit Admin</span>
                 </button>
               ) : null}
@@ -1672,7 +1858,7 @@ export const AdminProductGalleryManager: React.FC<
                 className={`rounded-2xl px-4 py-3 text-xs font-bold flex items-center justify-between border ${
                   statusMessage.type === 'error'
                     ? 'bg-[#fff2f2] border-[#f5c2c2] text-[#ba1a1a]'
-                    : 'bg-[#f0faf4] border-[#a0dec0] text-[#0b4a26]'
+                    : 'bg-[#f0faf4] border-[#a0dec0] text-[#054223]'
                 }`}
               >
                 <div className="flex items-center gap-2">
@@ -1694,7 +1880,379 @@ export const AdminProductGalleryManager: React.FC<
             </div>
           ) : null}
 
-          {activeSection === 'orders' ? (
+          {activeSection === 'overview' || activeSection === 'analytics' ? (
+            <AdminOverviewPanel
+              mode={activeSection}
+              orders={orders}
+              products={products}
+              returnRequests={returnRequests}
+              managedCustomers={managedCustomers}
+              thresholdOverrides={stockThresholds}
+              defaultLowStockThreshold={adminSettings.defaultLowStockThreshold}
+              darkMode={adminDarkMode}
+              onNavigateSection={setActiveSection}
+            />
+          ) : activeSection === 'reports' || activeSection === 'best-sellers' ? (
+            <AdminReportsPanel
+              mode={activeSection}
+              orders={orders}
+              products={products}
+              returnRequests={returnRequests}
+              darkMode={adminDarkMode}
+              actorEmail={actorEmail}
+            />
+          ) : activeSection === 'inventory' || activeSection === 'low-stock' ? (
+            <AdminInventoryAlertsPanel
+              mode={activeSection}
+              products={products}
+              thresholdOverrides={stockThresholds}
+              defaultLowStockThreshold={adminSettings.defaultLowStockThreshold}
+              darkMode={adminDarkMode}
+              actorEmail={actorEmail}
+              onSaveThreshold={handleSaveProductThreshold}
+              onUpdateProduct={onUpdateProduct}
+            />
+          ) : activeSection === 'advanced-2026' ? (
+            <AdminAdvanced2026Hub
+              products={products}
+              darkMode={adminDarkMode}
+              actorEmail={actorEmail}
+            />
+          ) : activeSection === 'settings' ? (
+            <AdminSettingsPanel
+              settings={adminSettings}
+              onSettingsSaved={setAdminSettings}
+              darkMode={adminDarkMode}
+              onToggleDarkMode={handleToggleDarkMode}
+              actorEmail={actorEmail}
+            />
+          ) : activeSection === 'bundles' ? (
+            /* =================================================================
+               BUNDLE DEALS MANAGEMENT SECTION
+               ================================================================= */
+            <div className="p-5 sm:p-8 flex flex-col gap-6 overflow-y-auto">
+              <div className="rounded-2xl border border-[#dce6de] bg-white p-5 flex flex-col gap-4">
+                <h3 className="text-sm font-extrabold text-[#101f16]">
+                  Create New Bundle Deal
+                </h3>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!newBundleTitle.trim()) return;
+                    const created: BasketPackage = {
+                      id: `bundle-${Date.now().toString().slice(-5)}`,
+                      title: newBundleTitle.trim(),
+                      badge: newBundleBadge.trim() || 'BUNDLE DEAL',
+                      price: Math.max(100, parseInt(newBundlePrice, 10) || 2990),
+                      originalPrice: Math.max(100, parseInt(newBundleOrigPrice, 10) || 3750),
+                      items: newBundleItems
+                        .split(',')
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                      image: '/assets/aistudio/image_660cf042.png',
+                      imageAlt: `${newBundleTitle.trim()} Herbal Bundle`,
+                      category: newBundleCategory,
+                      description:
+                        newBundleDesc.trim() ||
+                        'Curated Unani bundle formulation crafted for synergistic daily health.',
+                    };
+                    const next = [created, ...managedBundles];
+                    setManagedBundles(next);
+                    saveBundles(next);
+                    onUpdateBundles?.(next);
+                    setNewBundleTitle('');
+                    setNewBundleItems('');
+                    setNewBundleDesc('');
+                    setStatusMessage({
+                      type: 'success',
+                      text: `Added bundle deal "${created.title}" to storefront.`,
+                    });
+                  }}
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"
+                >
+                  <input
+                    type="text"
+                    required
+                    value={newBundleTitle}
+                    onChange={(e) => setNewBundleTitle(e.target.value)}
+                    placeholder="Bundle Title (e.g. Winter Immunity Pack)"
+                    className="px-3 py-2 rounded-lg border border-[#cbd5ce] focus:outline-none focus:border-[#054223]"
+                  />
+                  <select
+                    value={newBundleCategory}
+                    onChange={(e) => setNewBundleCategory(e.target.value as CategoryFilter)}
+                    className="px-3 py-2 rounded-lg border border-[#cbd5ce] bg-white focus:outline-none focus:border-[#054223]"
+                  >
+                    <option value="All">All Categories</option>
+                    <option value="Digestion">Digestion</option>
+                    <option value="Joint Care">Joint Care</option>
+                    <option value="Vitality">Vitality</option>
+                    <option value="Immunity">Immunity</option>
+                    <option value="Dental">Dental</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={newBundleBadge}
+                    onChange={(e) => setNewBundleBadge(e.target.value)}
+                    placeholder="Badge (e.g. BEST VALUE)"
+                    className="px-3 py-2 rounded-lg border border-[#cbd5ce] focus:outline-none focus:border-[#054223]"
+                  />
+                  <input
+                    type="number"
+                    required
+                    value={newBundlePrice}
+                    onChange={(e) => setNewBundlePrice(e.target.value)}
+                    placeholder="Bundle Price (Rs.)"
+                    className="px-3 py-2 rounded-lg border border-[#cbd5ce] focus:outline-none focus:border-[#054223]"
+                  />
+                  <input
+                    type="number"
+                    value={newBundleOrigPrice}
+                    onChange={(e) => setNewBundleOrigPrice(e.target.value)}
+                    placeholder="Original Price (Rs.)"
+                    className="px-3 py-2 rounded-lg border border-[#cbd5ce] focus:outline-none focus:border-[#054223]"
+                  />
+                  <input
+                    type="text"
+                    value={newBundleItems}
+                    onChange={(e) => setNewBundleItems(e.target.value)}
+                    placeholder="Included items (comma separated)"
+                    className="px-3 py-2 rounded-lg border border-[#cbd5ce] focus:outline-none focus:border-[#054223]"
+                  />
+                  <input
+                    type="text"
+                    value={newBundleDesc}
+                    onChange={(e) => setNewBundleDesc(e.target.value)}
+                    placeholder="Short description"
+                    className="sm:col-span-2 px-3 py-2 rounded-lg border border-[#cbd5ce] focus:outline-none focus:border-[#054223]"
+                  />
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-lg bg-[#054223] hover:bg-[#032e18] text-white font-bold inline-flex items-center justify-center gap-1.5"
+                  >
+                    <Plus className="w-4 h-4 text-[#f6c431]" />
+                    <span>Add Bundle Deal</span>
+                  </button>
+                </form>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {managedBundles.map((b) => (
+                  <div
+                    key={b.id}
+                    className="rounded-2xl border border-[#dce6de] bg-white p-4 flex flex-col justify-between gap-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-[#f6c431] text-[#101f16]">
+                          {b.badge}
+                        </span>
+                        <h4 className="text-sm font-extrabold text-[#101f16] mt-1.5">
+                          {b.title}
+                        </h4>
+                        <p className="text-xs text-[#707971]">{b.category}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = managedBundles.filter((x) => x.id !== b.id);
+                          setManagedBundles(next);
+                          saveBundles(next);
+                          onUpdateBundles?.(next);
+                        }}
+                        className="p-1.5 text-[#ba1a1a] hover:bg-[#fff2f2] rounded-lg"
+                        title="Delete Bundle"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {b.items.map((it) => (
+                        <span
+                          key={it}
+                          className="text-[11px] px-2 py-0.5 rounded bg-[#f3f8f4] border border-[#dce6de] text-[#054223] font-semibold"
+                        >
+                          {it}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#edf4f0] text-xs">
+                      <div className="flex items-center gap-2">
+                        <label className="font-bold text-[#707971]">Price Rs.</label>
+                        <input
+                          type="number"
+                          value={b.price}
+                          onChange={(e) => {
+                            const val = parseInt(e.target.value, 10) || 0;
+                            const next = managedBundles.map((x) =>
+                              x.id === b.id ? { ...x, price: val } : x
+                            );
+                            setManagedBundles(next);
+                            saveBundles(next);
+                            onUpdateBundles?.(next);
+                          }}
+                          className="w-24 px-2 py-1 rounded border border-[#cbd5ce] font-bold text-[#054223] tabular-nums"
+                        />
+                      </div>
+                      <del className="text-[#707971] tabular-nums">
+                        Rs. {b.originalPrice.toLocaleString()}
+                      </del>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : activeSection === 'coupons' ? (
+            /* =================================================================
+               COUPONS MANAGEMENT SECTION
+               ================================================================= */
+            <div className="p-5 sm:p-8 flex flex-col gap-6 overflow-y-auto">
+              <div className="rounded-2xl border border-[#dce6de] bg-white p-5 flex flex-col gap-4">
+                <h3 className="text-sm font-extrabold text-[#101f16]">
+                  Create Coupon / Discount Code
+                </h3>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const cleanCode = newCouponCode.trim().toUpperCase();
+                    if (!cleanCode) return;
+                    const created: CouponCode = {
+                      id: `cp-${Date.now().toString().slice(-5)}`,
+                      code: cleanCode,
+                      discountType: newCouponType,
+                      value: Math.max(1, parseInt(newCouponValue, 10) || 10),
+                      minOrder: Math.max(0, parseInt(newCouponMinOrder, 10) || 0),
+                      active: true,
+                      description: newCouponDesc.trim() || 'Storefront promotional discount',
+                    };
+                    const next = [created, ...coupons];
+                    setCoupons(next);
+                    saveCoupons(next);
+                    setNewCouponCode('');
+                    setNewCouponDesc('');
+                    setStatusMessage({
+                      type: 'success',
+                      text: `Coupon code ${created.code} created and activated.`,
+                    });
+                  }}
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"
+                >
+                  <input
+                    type="text"
+                    required
+                    value={newCouponCode}
+                    onChange={(e) => setNewCouponCode(e.target.value)}
+                    placeholder="Code (e.g. EID20)"
+                    className="px-3 py-2 rounded-lg border border-[#cbd5ce] uppercase focus:outline-none focus:border-[#054223]"
+                  />
+                  <select
+                    value={newCouponType}
+                    onChange={(e) =>
+                      setNewCouponType(e.target.value as 'percent' | 'flat')
+                    }
+                    className="px-3 py-2 rounded-lg border border-[#cbd5ce] bg-white focus:outline-none focus:border-[#054223]"
+                  >
+                    <option value="percent">Percentage (%)</option>
+                    <option value="flat">Flat Amount (Rs.)</option>
+                  </select>
+                  <input
+                    type="number"
+                    required
+                    value={newCouponValue}
+                    onChange={(e) => setNewCouponValue(e.target.value)}
+                    placeholder="Discount Value"
+                    className="px-3 py-2 rounded-lg border border-[#cbd5ce] focus:outline-none focus:border-[#054223]"
+                  />
+                  <input
+                    type="number"
+                    value={newCouponMinOrder}
+                    onChange={(e) => setNewCouponMinOrder(e.target.value)}
+                    placeholder="Minimum Order (Rs.)"
+                    className="px-3 py-2 rounded-lg border border-[#cbd5ce] focus:outline-none focus:border-[#054223]"
+                  />
+                  <input
+                    type="text"
+                    value={newCouponDesc}
+                    onChange={(e) => setNewCouponDesc(e.target.value)}
+                    placeholder="Short description"
+                    className="px-3 py-2 rounded-lg border border-[#cbd5ce] focus:outline-none focus:border-[#054223]"
+                  />
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-lg bg-[#054223] hover:bg-[#032e18] text-white font-bold inline-flex items-center justify-center gap-1.5"
+                  >
+                    <Plus className="w-4 h-4 text-[#f6c431]" />
+                    <span>Add Coupon Code</span>
+                  </button>
+                </form>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {coupons.map((cp) => (
+                  <div
+                    key={cp.id}
+                    className="rounded-2xl border border-[#dce6de] bg-white p-4 flex flex-col justify-between gap-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="text-sm font-extrabold text-[#054223] tracking-wider">
+                          {cp.code}
+                        </span>
+                        <p className="text-xs font-bold text-[#101f16] mt-0.5">
+                          {cp.discountType === 'percent'
+                            ? `${cp.value}% OFF`
+                            : `Rs. ${cp.value.toLocaleString()} OFF`}
+                        </p>
+                        <p className="text-[11px] text-[#707971] mt-0.5">
+                          Min order: Rs. {cp.minOrder.toLocaleString()}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = coupons.filter((x) => x.id !== cp.id);
+                          setCoupons(next);
+                          saveCoupons(next);
+                        }}
+                        className="p-1.5 text-[#ba1a1a] hover:bg-[#fff2f2] rounded-lg"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                    {cp.description ? (
+                      <p className="text-[11px] text-[#404942]">{cp.description}</p>
+                    ) : null}
+                    <div className="flex items-center justify-between pt-2 border-t border-[#edf4f0]">
+                      <span
+                        className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${
+                          cp.active
+                            ? 'bg-[#e3f4ec] text-[#054223]'
+                            : 'bg-[#f1f4f2] text-[#707971]'
+                        }`}
+                      >
+                        {cp.active ? 'Active' : 'Paused'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = coupons.map((x) =>
+                            x.id === cp.id ? { ...x, active: !x.active } : x
+                          );
+                          setCoupons(next);
+                          saveCoupons(next);
+                        }}
+                        className="text-xs font-bold text-[#054223] hover:underline"
+                      >
+                        {cp.active ? 'Pause Code' : 'Activate'}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : activeSection === 'orders' ? (
             /* =================================================================
                CUSTOMER ORDERS SECTION (All Website & Guest Orders Saved Here)
                ================================================================= */
@@ -1729,7 +2287,7 @@ export const AdminProductGalleryManager: React.FC<
                   <span className="text-[11px] font-bold text-[#707971] block">
                     Total Order Value
                   </span>
-                  <span className="text-2xl font-extrabold text-[#0b4a26] tabular-nums mt-1 block">
+                  <span className="text-2xl font-extrabold text-[#054223] tabular-nums mt-1 block">
                     Rs. {totalOrdersRevenue.toLocaleString()}
                   </span>
                 </div>
@@ -1755,7 +2313,7 @@ export const AdminProductGalleryManager: React.FC<
                       onClick={() => setOrderStatusFilter(st)}
                       className={`px-3 py-1 rounded-full text-xs font-bold capitalize transition-colors ${
                         orderStatusFilter === st
-                          ? 'bg-[#0b4a26] text-white'
+                          ? 'bg-[#054223] text-white'
                           : 'bg-[#f2f7f4] text-[#55665c] hover:bg-[#e4efe8]'
                       }`}
                     >
@@ -1772,7 +2330,7 @@ export const AdminProductGalleryManager: React.FC<
                     value={orderSearchTerm}
                     onChange={(e) => setOrderSearchTerm(e.target.value)}
                     placeholder="Search order ID, customer, phone..."
-                    className="w-full pl-9 pr-3 py-1.5 rounded-full bg-[#f4faf6] border border-[#d6ebd9] text-xs text-[#101f16] focus:outline-none focus:border-[#0b4a26]"
+                    className="w-full pl-9 pr-3 py-1.5 rounded-full bg-[#f4faf6] border border-[#d6ebd9] text-xs text-[#101f16] focus:outline-none focus:border-[#054223]"
                   />
                 </div>
               </div>
@@ -1780,7 +2338,7 @@ export const AdminProductGalleryManager: React.FC<
               {/* Orders List */}
               {filteredOrders.length === 0 ? (
                 <div className="rounded-2xl border border-[#dce6de] bg-[#f8faf8] p-10 text-center flex flex-col items-center gap-3">
-                  <ShoppingCart className="w-10 h-10 text-[#0b4a26]" />
+                  <ShoppingCart className="w-10 h-10 text-[#054223]" />
                   <h3 className="text-base font-extrabold text-[#101f16]">
                     {orders.length === 0
                       ? 'No customer orders received yet'
@@ -1803,7 +2361,7 @@ export const AdminProductGalleryManager: React.FC<
                         {/* Top Header Row */}
                         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#edf4f0]">
                           <div className="flex flex-wrap items-center gap-2.5">
-                            <span className="text-sm font-extrabold text-[#0b4a26] bg-[#e3f4ec] px-3 py-1 rounded-full tabular-nums">
+                            <span className="text-sm font-extrabold text-[#054223] bg-[#e3f4ec] px-3 py-1 rounded-full tabular-nums">
                               #{order.orderId}
                             </span>
                             {order.createdAt ? (
@@ -1837,7 +2395,7 @@ export const AdminProductGalleryManager: React.FC<
                                   text: `Order #${order.orderId} updated to "${e.target.value}".`,
                                 });
                               }}
-                              className="px-3 py-1.5 rounded-lg border border-[#cbd5ce] bg-[#f8faf8] text-xs font-extrabold text-[#101f16] focus:outline-none focus:border-[#0b4a26]"
+                              className="px-3 py-1.5 rounded-lg border border-[#cbd5ce] bg-[#f8faf8] text-xs font-extrabold text-[#101f16] focus:outline-none focus:border-[#054223]"
                             >
                               <option value="Awaiting Confirmation">
                                 Awaiting Confirmation
@@ -1860,7 +2418,7 @@ export const AdminProductGalleryManager: React.FC<
                             <p className="font-extrabold text-[#101f16] text-sm">
                               {order.customerName}
                             </p>
-                            <p className="inline-flex items-center gap-1.5 text-[#0b4a26] font-bold tabular-nums">
+                            <p className="inline-flex items-center gap-1.5 text-[#054223] font-bold tabular-nums">
                               <Phone className="w-3.5 h-3.5 shrink-0" />
                               <span>{order.phone}</span>
                             </p>
@@ -1899,7 +2457,7 @@ export const AdminProductGalleryManager: React.FC<
                                         Qty: {it.quantity}
                                       </span>
                                     </div>
-                                    <span className="font-extrabold text-[#0b4a26] tabular-nums shrink-0">
+                                    <span className="font-extrabold text-[#054223] tabular-nums shrink-0">
                                       Rs.{' '}
                                       {(it.price * it.quantity).toLocaleString()}
                                     </span>
@@ -1916,7 +2474,7 @@ export const AdminProductGalleryManager: React.FC<
                                   ? 'FREE'
                                   : `Rs. ${order.deliveryFee}`}
                               </div>
-                              <div className="text-sm font-extrabold text-[#0b4a26]">
+                              <div className="text-sm font-extrabold text-[#054223]">
                                 Total: Rs. {order.total.toLocaleString()}
                               </div>
                             </div>
@@ -1930,9 +2488,17 @@ export const AdminProductGalleryManager: React.FC<
             </div>
           ) : activeSection === 'customers' ? (
             /* =================================================================
-               CUSTOMERS DIRECTORY SECTION
+               ENHANCED CUSTOMER ANALYTICS & MANAGEMENT + INQUIRIES / SUBSCRIBERS
                ================================================================= */
-            <div className="p-5 sm:p-8 flex flex-col gap-6 overflow-y-auto">
+            <div className="flex flex-col">
+              <AdminCustomersEnhanced
+                orders={orders}
+                managedCustomers={managedCustomers}
+                onCustomersChanged={setManagedCustomers}
+                darkMode={adminDarkMode}
+                actorEmail={actorEmail}
+              />
+              <div className="px-5 sm:px-8 pb-8 flex flex-col gap-6">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
                 <div className="rounded-2xl border border-[#e3ece5] bg-white p-4 shadow-xs">
                   <span className="text-[11px] font-bold text-[#707971] block">
@@ -1954,7 +2520,7 @@ export const AdminProductGalleryManager: React.FC<
                   <span className="text-[11px] font-bold text-[#707971] block">
                     Newsletter Subscribers
                   </span>
-                  <span className="text-2xl font-extrabold text-[#0b4a26] tabular-nums mt-1 block">
+                  <span className="text-2xl font-extrabold text-[#054223] tabular-nums mt-1 block">
                     {subscribers.length}
                   </span>
                 </div>
@@ -1962,7 +2528,7 @@ export const AdminProductGalleryManager: React.FC<
                   <span className="text-[11px] font-bold text-[#707971] block">
                     Total Customer Spend
                   </span>
-                  <span className="text-2xl font-extrabold text-[#0b4a26] tabular-nums mt-1 block">
+                  <span className="text-2xl font-extrabold text-[#054223] tabular-nums mt-1 block">
                     Rs. {totalOrdersRevenue.toLocaleString()}
                   </span>
                 </div>
@@ -1976,13 +2542,13 @@ export const AdminProductGalleryManager: React.FC<
                   value={customerSearchTerm}
                   onChange={(e) => setCustomerSearchTerm(e.target.value)}
                   placeholder="Search customer name, phone, city..."
-                  className="w-full pl-9 pr-3 py-1.5 rounded-full bg-[#f4faf6] border border-[#d6ebd9] text-xs text-[#101f16] focus:outline-none focus:border-[#0b4a26]"
+                  className="w-full pl-9 pr-3 py-1.5 rounded-full bg-[#f4faf6] border border-[#d6ebd9] text-xs text-[#101f16] focus:outline-none focus:border-[#054223]"
                 />
               </div>
 
               {filteredCustomers.length === 0 ? (
                 <div className="rounded-2xl border border-[#dce6de] bg-[#f8faf8] p-10 text-center flex flex-col items-center gap-3">
-                  <Users className="w-10 h-10 text-[#0b4a26]" />
+                  <Users className="w-10 h-10 text-[#054223]" />
                   <h3 className="text-base font-extrabold text-[#101f16]">
                     {customerDirectory.length === 0
                       ? 'No customers saved yet'
@@ -2001,14 +2567,14 @@ export const AdminProductGalleryManager: React.FC<
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-full bg-[#e3f4ec] text-[#0b4a26] font-extrabold text-sm flex items-center justify-center shrink-0">
+                          <div className="w-10 h-10 rounded-full bg-[#e3f4ec] text-[#054223] font-extrabold text-sm flex items-center justify-center shrink-0">
                             {cust.name.trim().charAt(0).toUpperCase() || 'C'}
                           </div>
                           <div className="min-w-0">
                             <h3 className="text-sm font-extrabold text-[#101f16] truncate">
                               {cust.name}
                             </h3>
-                            <p className="inline-flex items-center gap-1 text-xs font-bold text-[#0b4a26] tabular-nums">
+                            <p className="inline-flex items-center gap-1 text-xs font-bold text-[#054223] tabular-nums">
                               <Phone className="w-3 h-3" />
                               <span>{cust.phone}</span>
                             </p>
@@ -2036,7 +2602,7 @@ export const AdminProductGalleryManager: React.FC<
                       </div>
 
                       <div className="flex items-center justify-between gap-2 pt-1 text-xs">
-                        <span className="font-extrabold text-[#0b4a26] tabular-nums">
+                        <span className="font-extrabold text-[#054223] tabular-nums">
                           Total Spent: Rs. {cust.totalSpent.toLocaleString()}
                         </span>
                         {cust.ordersCount > 0 ? (
@@ -2047,7 +2613,7 @@ export const AdminProductGalleryManager: React.FC<
                               setOrderStatusFilter('All');
                               setActiveSection('orders');
                             }}
-                            className="inline-flex items-center gap-1 font-bold text-[#0b4a26] hover:underline"
+                            className="inline-flex items-center gap-1 font-bold text-[#054223] hover:underline"
                           >
                             <span>View Orders</span>
                             <ChevronRight className="w-3.5 h-3.5" />
@@ -2063,7 +2629,7 @@ export const AdminProductGalleryManager: React.FC<
                 <div className="rounded-2xl border border-[#dce6de] bg-white p-4 sm:p-5 flex flex-col gap-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-extrabold text-[#101f16] inline-flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-[#0b4a26]" />
+                      <Calendar className="w-4 h-4 text-[#054223]" />
                       <span>
                         Tabib Consultation Bookings ({consultations.length})
                       </span>
@@ -2079,11 +2645,11 @@ export const AdminProductGalleryManager: React.FC<
                           <span className="font-extrabold text-[#101f16]">
                             {c.patientName}
                           </span>
-                          <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#e3f4ec] text-[#0b4a26] tabular-nums">
+                          <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#e3f4ec] text-[#054223] tabular-nums">
                             {c.bookingRef}
                           </span>
                         </div>
-                        <div className="font-bold text-[#0b4a26] tabular-nums">
+                        <div className="font-bold text-[#054223] tabular-nums">
                           {c.phone} · {c.preferredTime}
                         </div>
                         <div className="text-[#404942] font-semibold">
@@ -2109,7 +2675,7 @@ export const AdminProductGalleryManager: React.FC<
                 <div className="rounded-2xl border border-[#dce6de] bg-white p-4 sm:p-5 flex flex-col gap-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-extrabold text-[#101f16] inline-flex items-center gap-2">
-                      <Mail className="w-4 h-4 text-[#0b4a26]" />
+                      <Mail className="w-4 h-4 text-[#054223]" />
                       <span>
                         Customer Messages &amp; Inquiries ({inquiries.length})
                       </span>
@@ -2129,7 +2695,7 @@ export const AdminProductGalleryManager: React.FC<
                             {inq.topic}
                           </span>
                         </div>
-                        <div className="font-bold text-[#0b4a26] tabular-nums">
+                        <div className="font-bold text-[#054223] tabular-nums">
                           {inq.phone} · {inq.email}
                         </div>
                         {inq.orderRef ? (
@@ -2162,7 +2728,7 @@ export const AdminProductGalleryManager: React.FC<
                     {subscribers.map((email) => (
                       <span
                         key={email}
-                        className="text-xs font-semibold px-3 py-1 rounded-full bg-[#f0faf4] border border-[#cbe8dc] text-[#0b4a26]"
+                        className="text-xs font-semibold px-3 py-1 rounded-full bg-[#f0faf4] border border-[#cbe8dc] text-[#054223]"
                       >
                         {email}
                       </span>
@@ -2170,6 +2736,7 @@ export const AdminProductGalleryManager: React.FC<
                   </div>
                 </div>
               ) : null}
+              </div>
             </div>
           ) : activeSection === 'categories' ? (
             /* =================================================================
@@ -2184,7 +2751,7 @@ export const AdminProductGalleryManager: React.FC<
                   value={categorySearchTerm}
                   onChange={(e) => setCategorySearchTerm(e.target.value)}
                   placeholder="Search categories..."
-                  className="w-full pl-9 pr-3 py-1.5 rounded-full bg-[#f4faf6] border border-[#d6ebd9] text-xs text-[#101f16] focus:outline-none focus:border-[#0b4a26]"
+                  className="w-full pl-9 pr-3 py-1.5 rounded-full bg-[#f4faf6] border border-[#d6ebd9] text-xs text-[#101f16] focus:outline-none focus:border-[#054223]"
                 />
               </div>
 
@@ -2207,7 +2774,7 @@ export const AdminProductGalleryManager: React.FC<
                             />
                           </div>
                           <div className="min-w-0">
-                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0b4a26] bg-[#e3f4ec] px-2 py-0.5 rounded-full">
+                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#054223] bg-[#e3f4ec] px-2 py-0.5 rounded-full">
                               {cat.key}
                             </span>
                             <h3 className="text-sm sm:text-base font-extrabold text-[#101f16] mt-1 truncate">
@@ -2251,7 +2818,7 @@ export const AdminProductGalleryManager: React.FC<
                             <button
                               type="button"
                               onClick={() => handleSaveCategoryMeta(cat.key)}
-                              className="px-3 py-1 rounded-lg bg-[#0b4a26] text-white text-xs font-bold"
+                              className="px-3 py-1 rounded-lg bg-[#054223] text-white text-xs font-bold"
                             >
                               Save
                             </button>
@@ -2296,7 +2863,7 @@ export const AdminProductGalleryManager: React.FC<
                               setCategoryFilter(cat.key);
                               setActiveSection('products');
                             }}
-                            className="px-3 py-1.5 rounded-xl bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs font-bold inline-flex items-center gap-1"
+                            className="px-3 py-1.5 rounded-xl bg-[#054223] hover:bg-[#032e18] text-white text-xs font-bold inline-flex items-center gap-1"
                           >
                             <span>View Products</span>
                             <ChevronRight className="w-3.5 h-3.5" />
@@ -2308,7 +2875,7 @@ export const AdminProductGalleryManager: React.FC<
                               setNewCategoryLabel(cat.title);
                               setShowAddProductModal(true);
                             }}
-                            className="px-3 py-1.5 rounded-xl bg-[#f0faf4] hover:bg-[#dff5e8] text-[#0b4a26] border border-[#cbe8dc] text-xs font-bold inline-flex items-center gap-1"
+                            className="px-3 py-1.5 rounded-xl bg-[#f0faf4] hover:bg-[#dff5e8] text-[#054223] border border-[#cbe8dc] text-xs font-bold inline-flex items-center gap-1"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             <span>Add Product</span>
@@ -2323,7 +2890,7 @@ export const AdminProductGalleryManager: React.FC<
                               setEditingCatTitle(cat.title);
                               setEditingCatSubtitle(cat.subtitle);
                             }}
-                            className="text-xs font-bold text-[#0b4a26] hover:underline"
+                            className="text-xs font-bold text-[#054223] hover:underline"
                           >
                             Edit Info
                           </button>
@@ -2334,6 +2901,14 @@ export const AdminProductGalleryManager: React.FC<
                 })}
               </div>
             </div>
+          ) : activeSection === 'shipping' ? (
+            <AdminShippingManager
+              orders={orders}
+              onUpdateOrderStatus={onUpdateOrderStatus}
+              onOrderTrackingUpdated={onOrderTrackingUpdated}
+            />
+          ) : activeSection === 'returns' ? (
+            <AdminReturnsManager />
           ) : (
             /* Main Products Workspace */
             <div className="p-5 sm:p-8 flex flex-col gap-6 overflow-y-auto">
@@ -2350,7 +2925,7 @@ export const AdminProductGalleryManager: React.FC<
                     onClick={() => setCategoryFilter(cat)}
                     className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${
                       categoryFilter === cat
-                        ? 'bg-[#0b4a26] text-white'
+                        ? 'bg-[#054223] text-white'
                         : 'bg-[#f2f7f4] text-[#55665c] hover:bg-[#e4efe8]'
                     }`}
                   >
@@ -2377,7 +2952,7 @@ export const AdminProductGalleryManager: React.FC<
                   type="button"
                   onClick={handleSaveGalleryChanges}
                   disabled={savingGallery}
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs font-bold shadow-xs disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#054223] hover:bg-[#032e18] text-white text-xs font-bold shadow-xs disabled:opacity-60"
                 >
                   {savingGallery ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -2396,7 +2971,7 @@ export const AdminProductGalleryManager: React.FC<
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search products by title, price, category..."
-                className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#d6ebd9] text-xs text-[#101f16] focus:outline-none focus:border-[#0b4a26]"
+                className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#d6ebd9] text-xs text-[#101f16] focus:outline-none focus:border-[#054223]"
               />
             </div>
 
@@ -2423,7 +2998,7 @@ export const AdminProductGalleryManager: React.FC<
                         key={prod.id}
                         className={`p-2.5 rounded-2xl border transition-all flex items-center justify-between gap-2.5 ${
                           isSelected
-                            ? 'bg-[#0b4a26] text-white border-[#0b4a26] shadow-sm'
+                            ? 'bg-[#054223] text-white border-[#054223] shadow-sm'
                             : 'bg-white text-[#101f16] border-[#edf4f0] hover:border-[#b4ded0]'
                         }`}
                       >
@@ -2454,7 +3029,7 @@ export const AdminProductGalleryManager: React.FC<
                             <div className="flex items-center gap-2 mt-0.5">
                               <span
                                 className={`text-xs font-extrabold tabular-nums ${
-                                  isSelected ? 'text-[#f6c431]' : 'text-[#0b4a26]'
+                                  isSelected ? 'text-[#f6c431]' : 'text-[#054223]'
                                 }`}
                               >
                                 Rs. {prod.price.toLocaleString()}
@@ -2479,7 +3054,7 @@ export const AdminProductGalleryManager: React.FC<
                             className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded tabular-nums ${
                               isSelected
                                 ? 'bg-[#f6c431] text-[#101f16]'
-                                : 'bg-[#e3f4ec] text-[#0b4a26]'
+                                : 'bg-[#e3f4ec] text-[#054223]'
                             }`}
                           >
                             {gallery.length}/4 Photos
@@ -2489,7 +3064,7 @@ export const AdminProductGalleryManager: React.FC<
                               type="button"
                               onClick={() => setEditingProduct(prod)}
                               className={`text-[10px] font-bold underline ${
-                                isSelected ? 'text-white' : 'text-[#0b4a26]'
+                                isSelected ? 'text-white' : 'text-[#054223]'
                               }`}
                             >
                               Edit
@@ -2555,14 +3130,14 @@ export const AdminProductGalleryManager: React.FC<
 
                     <div className="flex-1 min-w-0 flex flex-col gap-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-extrabold text-[#0b4a26] uppercase">
+                        <span className="text-[11px] font-extrabold text-[#054223] uppercase">
                           Gallery Preview &bull; {draftImages.length}/4 Slots
                         </span>
                         <div className="flex items-center gap-2.5">
                           <button
                             type="button"
                             onClick={() => setEditingProduct(selectedProduct)}
-                            className="text-xs font-bold text-[#0b4a26] hover:underline"
+                            className="text-xs font-bold text-[#054223] hover:underline"
                           >
                             Edit Pricing &amp; Details
                           </button>
@@ -2583,6 +3158,59 @@ export const AdminProductGalleryManager: React.FC<
                         {selectedProduct.title} {selectedProduct.subtitle}
                       </h4>
 
+                      {/* Quick Stock Count & Status Bar */}
+                      <div className="flex flex-wrap items-center gap-2 py-1.5 px-2.5 rounded-xl bg-white border border-[#dce6de] text-xs">
+                        <span className="font-bold text-[#404942]">Stock:</span>
+                        <div className="inline-flex items-center border border-[#cbd5ce] rounded-lg">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextCount = Math.max(
+                                0,
+                                (selectedProduct.stockCount ?? 20) - 1
+                              );
+                              onUpdateProduct?.({
+                                ...selectedProduct,
+                                stockCount: nextCount,
+                                stockStatus:
+                                  nextCount === 0
+                                    ? 'upcoming'
+                                    : nextCount <= 5
+                                    ? 'low-stock'
+                                    : 'in-stock',
+                              });
+                            }}
+                            className="p-1 text-[#054223] hover:bg-[#e3f1e6]"
+                            aria-label="Decrease stock"
+                          >
+                            <Minus className="w-3 h-3" />
+                          </button>
+                          <span className="px-2.5 font-extrabold tabular-nums text-[#101f16]">
+                            {selectedProduct.stockCount ?? 24}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextCount =
+                                (selectedProduct.stockCount ?? 20) + 1;
+                              onUpdateProduct?.({
+                                ...selectedProduct,
+                                stockCount: nextCount,
+                                stockStatus:
+                                  nextCount <= 5 ? 'low-stock' : 'in-stock',
+                              });
+                            }}
+                            className="p-1 text-[#054223] hover:bg-[#e3f1e6]"
+                            aria-label="Increase stock"
+                          >
+                            <Plus className="w-3 h-3" />
+                          </button>
+                        </div>
+                        <span className="text-[11px] font-bold text-[#054223]">
+                          ({selectedProduct.stockStatus ?? 'in-stock'})
+                        </span>
+                      </div>
+
                       {/* Thumbnails row */}
                       <div className="grid grid-cols-4 gap-2 mt-1">
                         {draftImages.map((img, idx) => (
@@ -2592,7 +3220,7 @@ export const AdminProductGalleryManager: React.FC<
                             onClick={() => setPreviewIdx(idx)}
                             className={`aspect-square rounded-lg p-1 bg-white border transition-all flex items-center justify-center overflow-hidden ${
                               previewIdx === idx
-                                ? 'border-[#0b4a26] ring-2 ring-[#0b4a26]/20'
+                                ? 'border-[#054223] ring-2 ring-[#054223]/20'
                                 : 'border-[#dce6de] hover:border-[#b4ded0]'
                             }`}
                           >
@@ -2626,7 +3254,7 @@ export const AdminProductGalleryManager: React.FC<
                             <button
                               type="button"
                               onClick={() => multiFileInputRef.current?.click()}
-                              className="text-xs font-bold text-[#0b4a26] hover:underline flex items-center gap-1"
+                              className="text-xs font-bold text-[#054223] hover:underline flex items-center gap-1"
                             >
                               <Upload className="w-3.5 h-3.5" />
                               <span>Upload Photo(s)</span>
@@ -2643,7 +3271,7 @@ export const AdminProductGalleryManager: React.FC<
                             <button
                               type="button"
                               onClick={handleAddEmptyUrlSlot}
-                              className="text-xs font-bold text-[#0b4a26] hover:underline flex items-center gap-1"
+                              className="text-xs font-bold text-[#054223] hover:underline flex items-center gap-1"
                             >
                               <Plus className="w-3.5 h-3.5" />
                               <span>Add URL Slot</span>
@@ -2659,7 +3287,7 @@ export const AdminProductGalleryManager: React.FC<
                           key={`slot-card-${idx}`}
                           className={`rounded-2xl border p-3 flex flex-col gap-2.5 transition-all bg-[#fafdfb] ${
                             slot.isMain
-                              ? 'border-[#0b4a26] shadow-xs ring-1 ring-[#0b4a26]/20'
+                              ? 'border-[#054223] shadow-xs ring-1 ring-[#054223]/20'
                               : 'border-[#dce6de]'
                           }`}
                         >
@@ -2678,7 +3306,7 @@ export const AdminProductGalleryManager: React.FC<
                                 <button
                                   type="button"
                                   onClick={() => handleSetMainSlot(idx)}
-                                  className="text-[11px] font-bold text-[#0b4a26] hover:underline"
+                                  className="text-[11px] font-bold text-[#054223] hover:underline"
                                 >
                                   Make Cover
                                 </button>
@@ -2716,7 +3344,7 @@ export const AdminProductGalleryManager: React.FC<
                                   handleSlotUrlChange(idx, e.target.value)
                                 }
                                 placeholder="Paste Image URL"
-                                className="w-full px-2.5 py-1 text-xs rounded-lg border border-[#cbd5ce] bg-white text-[#101f16] focus:outline-none focus:border-[#0b4a26]"
+                                className="w-full px-2.5 py-1 text-xs rounded-lg border border-[#cbd5ce] bg-white text-[#101f16] focus:outline-none focus:border-[#054223]"
                               />
 
                               <div className="flex items-center gap-2">
@@ -2724,7 +3352,7 @@ export const AdminProductGalleryManager: React.FC<
                                   type="button"
                                   onClick={() => fileInputRefs.current[idx]?.click()}
                                   disabled={uploadingSlot === idx}
-                                  className="text-[11px] font-bold text-[#0b4a26] hover:underline flex items-center gap-1"
+                                  className="text-[11px] font-bold text-[#054223] hover:underline flex items-center gap-1"
                                 >
                                   {uploadingSlot === idx ? (
                                     <Loader2 className="w-3 h-3 animate-spin" />
@@ -2760,7 +3388,7 @@ export const AdminProductGalleryManager: React.FC<
                               handleSlotAltChange(idx, e.target.value)
                             }
                             placeholder="Image Alt Description"
-                            className="w-full px-2.5 py-1 text-[11px] rounded-lg border border-[#dce6de] bg-white text-[#55665c] focus:outline-none focus:border-[#0b4a26]"
+                            className="w-full px-2.5 py-1 text-[11px] rounded-lg border border-[#dce6de] bg-white text-[#55665c] focus:outline-none focus:border-[#054223]"
                           />
                         </div>
                       ))}
@@ -2773,7 +3401,7 @@ export const AdminProductGalleryManager: React.FC<
                       type="button"
                       onClick={handleSaveGalleryChanges}
                       disabled={savingGallery}
-                      className="px-6 py-2.5 rounded-xl bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs font-bold shadow-md transition-all flex items-center gap-2 disabled:opacity-60"
+                      className="px-6 py-2.5 rounded-xl bg-[#054223] hover:bg-[#032e18] text-white text-xs font-bold shadow-md transition-all flex items-center gap-2 disabled:opacity-60"
                     >
                       {savingGallery ? (
                         <Loader2 className="w-4 h-4 animate-spin text-[#f6c431]" />
@@ -2825,7 +3453,7 @@ export const AdminProductGalleryManager: React.FC<
                     value={newTitle}
                     onChange={(e) => setNewTitle(e.target.value)}
                     placeholder="e.g. Majoon-e-Khas Special"
-                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#0b4a26]"
+                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223]"
                   />
                 </div>
 
@@ -2836,7 +3464,7 @@ export const AdminProductGalleryManager: React.FC<
                     value={newSubtitle}
                     onChange={(e) => setNewSubtitle(e.target.value)}
                     placeholder="e.g. Pure Honey &amp; Saffron Blend"
-                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#0b4a26]"
+                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223]"
                   />
                 </div>
               </div>
@@ -2849,7 +3477,7 @@ export const AdminProductGalleryManager: React.FC<
                     required
                     value={newPrice}
                     onChange={(e) => setNewPrice(e.target.value)}
-                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#0b4a26]"
+                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223]"
                   />
                 </div>
 
@@ -2860,7 +3488,7 @@ export const AdminProductGalleryManager: React.FC<
                     value={newOrigPrice}
                     onChange={(e) => setNewOrigPrice(e.target.value)}
                     placeholder="Optional for discount"
-                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#0b4a26]"
+                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223]"
                   />
                 </div>
 
@@ -2871,7 +3499,7 @@ export const AdminProductGalleryManager: React.FC<
                     value={newDiscount}
                     onChange={(e) => setNewDiscount(e.target.value)}
                     placeholder="e.g. 20"
-                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#0b4a26]"
+                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223]"
                   />
                 </div>
               </div>
@@ -2898,7 +3526,7 @@ export const AdminProductGalleryManager: React.FC<
                           : val
                       );
                     }}
-                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#0b4a26] bg-white"
+                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223] bg-white"
                   >
                     <option value="Digestion">Digestion</option>
                     <option value="Joint Care">Joint Care</option>
@@ -2917,7 +3545,7 @@ export const AdminProductGalleryManager: React.FC<
                     value={newPackSize}
                     onChange={(e) => setNewPackSize(e.target.value)}
                     placeholder="e.g. 250g Jar / 500ml Bottle"
-                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#0b4a26]"
+                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223]"
                   />
                 </div>
               </div>
@@ -2929,7 +3557,7 @@ export const AdminProductGalleryManager: React.FC<
                   value={newImageUrl}
                   onChange={(e) => setNewImageUrl(e.target.value)}
                   placeholder="https://..."
-                  className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#0b4a26]"
+                  className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223]"
                 />
               </div>
 
@@ -2940,7 +3568,7 @@ export const AdminProductGalleryManager: React.FC<
                   value={newIngredients}
                   onChange={(e) => setNewIngredients(e.target.value)}
                   placeholder="Ajwain, Saunf, Gond Kateera..."
-                  className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#0b4a26]"
+                  className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223]"
                 />
               </div>
 
@@ -2950,9 +3578,45 @@ export const AdminProductGalleryManager: React.FC<
                   rows={3}
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
-                  className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#0b4a26]"
+                  className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223]"
                 />
               </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1">
+                  <label className="font-bold text-[#101f16]">Stock Status</label>
+                  <select
+                    value={newStockStatus}
+                    onChange={(e) =>
+                      setNewStockStatus(
+                        e.target.value as 'in-stock' | 'low-stock' | 'upcoming'
+                      )
+                    }
+                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223] bg-white"
+                  >
+                    <option value="in-stock">In Stock</option>
+                    <option value="low-stock">Low Stock</option>
+                    <option value="upcoming">Upcoming Formulation</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label className="font-bold text-[#101f16]">Stock Quantity (Units)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={newStockCount}
+                    onChange={(e) => setNewStockCount(e.target.value)}
+                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223]"
+                  />
+                </div>
+              </div>
+
+              <AdminProductAdvancedFields
+                values={newAdvanced}
+                allProducts={products}
+                onChange={setNewAdvanced}
+              />
 
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#edf4f0]">
                 <button
@@ -2964,7 +3628,7 @@ export const AdminProductGalleryManager: React.FC<
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs font-bold shadow-md transition-all"
+                  className="px-6 py-2.5 rounded-xl bg-[#054223] hover:bg-[#032e18] text-white text-xs font-bold shadow-md transition-all"
                 >
                   Create &amp; Save Product
                 </button>
@@ -3007,7 +3671,7 @@ export const AdminProductGalleryManager: React.FC<
                   onChange={(e) =>
                     setEditingProduct({ ...editingProduct, title: e.target.value })
                   }
-                  className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#0b4a26]"
+                  className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223]"
                 />
               </div>
 
@@ -3019,7 +3683,7 @@ export const AdminProductGalleryManager: React.FC<
                   onChange={(e) =>
                     setEditingProduct({ ...editingProduct, subtitle: e.target.value })
                   }
-                  className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#0b4a26]"
+                  className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223]"
                 />
               </div>
 
@@ -3035,7 +3699,7 @@ export const AdminProductGalleryManager: React.FC<
                         price: parseInt(e.target.value, 10) || 0,
                       })
                     }
-                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#0b4a26]"
+                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223]"
                   />
                 </div>
 
@@ -3052,7 +3716,7 @@ export const AdminProductGalleryManager: React.FC<
                           : undefined,
                       })
                     }
-                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#0b4a26]"
+                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223]"
                   />
                 </div>
 
@@ -3069,7 +3733,7 @@ export const AdminProductGalleryManager: React.FC<
                           : undefined,
                       })
                     }
-                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#0b4a26]"
+                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223]"
                   />
                 </div>
               </div>
@@ -3086,7 +3750,7 @@ export const AdminProductGalleryManager: React.FC<
                         packSize: e.target.value,
                       })
                     }
-                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#0b4a26]"
+                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223]"
                   />
                 </div>
 
@@ -3100,14 +3764,81 @@ export const AdminProductGalleryManager: React.FC<
                         stockStatus: e.target.value as 'in-stock' | 'low-stock' | 'upcoming',
                       })
                     }
-                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#0b4a26] bg-white"
+                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223] bg-white"
                   >
                     <option value="in-stock">In Stock</option>
                     <option value="low-stock">Low Stock</option>
                     <option value="upcoming">Upcoming Formulation</option>
                   </select>
                 </div>
+
+                <div className="flex flex-col gap-1">
+                  <label className="font-bold text-[#101f16]">Stock Quantity (Units)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={editingProduct.stockCount ?? 24}
+                    onChange={(e) =>
+                      setEditingProduct({
+                        ...editingProduct,
+                        stockCount: Math.max(0, parseInt(e.target.value, 10) || 0),
+                      })
+                    }
+                    className="px-3 py-2 rounded-xl border border-[#cbd5ce] text-sm focus:outline-none focus:border-[#054223]"
+                  />
+                </div>
               </div>
+
+              <AdminProductAdvancedFields
+                values={{
+                  productType:
+                    editingProduct.productType ||
+                    (editingProduct.isDigital ? 'digital' : 'simple'),
+                  subcategory: editingProduct.subcategory || '',
+                  sku: editingProduct.sku || '',
+                  barcode: editingProduct.barcode || '',
+                  tags: editingProduct.tags || [],
+                  relatedProductIds: editingProduct.relatedProductIds || [],
+                  galleryUrls: (editingProduct.gallery || []).filter(
+                    (url) => url !== editingProduct.image
+                  ),
+                  videoUrls: editingProduct.videoUrls || [],
+                  variations: editingProduct.variations || [],
+                  isFeatured: Boolean(editingProduct.isFeatured),
+                  isDigital: Boolean(
+                    editingProduct.isDigital ||
+                      editingProduct.productType === 'digital'
+                  ),
+                  digitalFileName: editingProduct.digitalFileName || '',
+                  digitalDownloadUrl: editingProduct.digitalDownloadUrl || '',
+                }}
+                allProducts={products}
+                excludeProductId={editingProduct.id}
+                onChange={(next) =>
+                  setEditingProduct({
+                    ...editingProduct,
+                    productType: next.productType,
+                    subcategory: next.subcategory || undefined,
+                    sku: next.sku || undefined,
+                    barcode: next.barcode || undefined,
+                    tags: next.tags,
+                    relatedProductIds: next.relatedProductIds,
+                    gallery: Array.from(
+                      new Set(
+                        [editingProduct.image, ...next.galleryUrls].filter(
+                          Boolean
+                        )
+                      )
+                    ),
+                    videoUrls: next.videoUrls,
+                    variations: next.variations,
+                    isFeatured: next.isFeatured,
+                    isDigital: next.isDigital,
+                    digitalFileName: next.digitalFileName || undefined,
+                    digitalDownloadUrl: next.digitalDownloadUrl || undefined,
+                  })
+                }
+              />
 
               <div className="flex items-center justify-between pt-3 border-t border-[#edf4f0]">
                 <button
@@ -3134,7 +3865,7 @@ export const AdminProductGalleryManager: React.FC<
                   </button>
                   <button
                     type="submit"
-                    className="px-6 py-2.5 rounded-xl bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs font-bold shadow-md transition-all"
+                    className="px-6 py-2.5 rounded-xl bg-[#054223] hover:bg-[#032e18] text-white text-xs font-bold shadow-md transition-all"
                   >
                     Save Changes
                   </button>

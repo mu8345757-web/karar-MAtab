@@ -40,12 +40,12 @@ export const BlogPage: React.FC<BlogPageProps> = ({
             <button
               type="button"
               onClick={onBackHome}
-              className="hover:text-[#0b4a26] font-semibold"
+              className="hover:text-[#054223] font-semibold"
             >
               Home
             </button>
             <ChevronRight className="w-3.5 h-3.5" />
-            <span className="text-[#0b4a26] font-bold">
+            <span className="text-[#054223] font-bold">
               Blog &amp; Hikmat Tips
             </span>
           </nav>
@@ -62,7 +62,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({
             <button
               type="button"
               onClick={onBackHome}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-white border border-[#d6cca6] text-[#0b4a26] text-xs font-bold w-fit"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-white border border-[#d6cca6] text-[#054223] text-xs font-bold w-fit"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Home</span>
@@ -86,11 +86,11 @@ export const BlogPage: React.FC<BlogPageProps> = ({
                 onClick={() => setSelectedId(art.id)}
                 className={`text-left p-4 rounded-xl border transition-colors ${
                   active
-                    ? 'border-[#0b4a26] bg-[#e3f1e6]'
+                    ? 'border-[#054223] bg-[#e3f1e6]'
                     : 'border-[#dce6de] bg-white hover:bg-[#f8faf8]'
                 }`}
               >
-                <span className="text-[11px] font-bold text-[#0b4a26] block">
+                <span className="text-[11px] font-bold text-[#054223] block">
                   {art.category} · {art.readTime}
                 </span>
                 <h3 className="text-sm font-extrabold text-[#101f16] mt-1">
@@ -107,7 +107,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({
         {/* Right Full Article Reader */}
         <article className="lg:col-span-8 rounded-2xl border border-[#dce6de] bg-white p-6 sm:p-8 flex flex-col gap-5">
           <div>
-            <div className="flex items-center gap-2 text-xs text-[#0b4a26] font-bold">
+            <div className="flex items-center gap-2 text-xs text-[#054223] font-bold">
               <BookOpen className="w-4 h-4" />
               <span>{activeArticle.category}</span>
               <span aria-hidden="true">·</span>
@@ -135,7 +135,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({
           ))}
 
           <div className="bg-[#f3f8f4] border border-[#dce6de] rounded-xl p-4 flex flex-col gap-2.5">
-            <h3 className="text-sm font-extrabold text-[#0b4a26]">
+            <h3 className="text-sm font-extrabold text-[#054223]">
               Tabib&apos;s Key Guidance
             </h3>
             <ul className="flex flex-col gap-2">
@@ -144,7 +144,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({
                   key={tip}
                   className="flex items-start gap-2 text-xs sm:text-sm text-[#101f16]"
                 >
-                  <CheckCircle2 className="w-4 h-4 text-[#0b4a26] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#054223] shrink-0 mt-0.5" />
                   <span>{tip}</span>
                 </li>
               ))}
@@ -169,7 +169,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({
                       onClick={() => onOpenProduct(prod.id)}
                       className="text-left min-w-0"
                     >
-                      <span className="text-xs font-extrabold text-[#0b4a26] block truncate hover:underline">
+                      <span className="text-xs font-extrabold text-[#054223] block truncate hover:underline">
                         {prod.title} {prod.subtitle}
                       </span>
                       <span className="text-xs text-[#404942] tabular-nums">
@@ -179,7 +179,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({
                     <button
                       type="button"
                       onClick={() => onAddToCart(prod)}
-                      className="px-3 py-1.5 rounded-md bg-[#0b4a26] text-white text-xs font-bold hover:bg-[#08381c] shrink-0"
+                      className="px-3 py-1.5 rounded-md bg-[#054223] text-white text-xs font-bold hover:bg-[#032e18] shrink-0"
                     >
                       Add to Cart
                     </button>

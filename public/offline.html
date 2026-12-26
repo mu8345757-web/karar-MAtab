@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Offline — Karar Matab</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        background: #ecfef0;
+        color: #101f16;
+        display: flex;
+        min-height: 100vh;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      .card {
+        max-width: 420px;
+        background: #fff;
+        border: 1px solid #cce5d6;
+        border-radius: 20px;
+        padding: 32px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(5, 66, 35, 0.08);
+      }
+      h1 { color: #054223; margin: 0 0 10px; font-size: 22px; }
+      p { color: #486353; font-size: 14px; line-height: 1.5; margin: 0 0 20px; }
+      button {
+        background: #054223;
+        color: #fff;
+        border: none;
+        padding: 10px 22px;
+        border-radius: 10px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>You're currently offline</h1>
+      <p>Karar Matab couldn't reach the server right now. Check your internet connection and tap below to reconnect. Private account and payment records are never cached offline.</p>
+      <button onclick="window.location.reload()">Try Again</button>
+    </div>
+  </body>
+</html>

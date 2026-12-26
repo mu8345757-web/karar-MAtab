@@ -29,7 +29,7 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-8 flex flex-col gap-5">
         <h2 className="text-xl sm:text-2xl font-extrabold text-[#101f16] text-center">
-          {isUrdu ? 'آج کی خاص ڈیلز' : "Today's Deals"}
+          {isUrdu ? 'بنڈل اور خاص ہربل ڈیلز' : 'Bundle Deals & Herbal Offers'}
         </h2>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -40,7 +40,7 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
                 {isUrdu ? 'بنڈل ڈیلز' : 'Bundle Deals'}
               </h3>
               <span className="bg-[#f6c431] text-[#101f16] text-xs font-extrabold px-3.5 py-1 rounded-full whitespace-nowrap shrink-0">
-                {isUrdu ? '4 آئٹمز صرف 1,999/- میں' : 'About 4 Items for 1,999/-'}
+                {isUrdu ? '4 آئٹمز کا مکمل پیکیج' : '4-Item Care Bundles'}
               </span>
             </div>
 
@@ -50,7 +50,7 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
                   key={card.id}
                   type="button"
                   onClick={() => onOpenProduct(card.id)}
-                  className="group bg-[#f8f9f8] hover:bg-[#eff6f0] rounded-xl p-2 border border-[#e6ece7] flex flex-col items-center text-center gap-1.5 transition-all hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b4a26]"
+                  className="group bg-[#f8f9f8] hover:bg-[#eff6f0] rounded-xl p-2 border border-[#e6ece7] flex flex-col items-center text-center gap-1.5 transition-all hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#054223]"
                 >
                   <div className="w-full h-24 rounded-lg overflow-hidden bg-white p-1.5 flex items-center justify-center">
                     <ResilientImage
@@ -69,24 +69,26 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
                         />
                       ))}
                     </div>
-                    <span>{card.subtitle}</span>
                   </div>
-                  <span className="text-xs sm:text-sm font-extrabold text-[#101f16] tabular-nums">
-                    PC {card.price.toLocaleString()}
+                  <span className="text-[11px] font-bold text-[#101f16] line-clamp-1">
+                    {card.title}
+                  </span>
+                  <span className="text-xs sm:text-sm font-extrabold text-[#054223] tabular-nums">
+                    Rs. {card.price.toLocaleString()}
                   </span>
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Right Card: SuperDeals */}
+          {/* Right Card: Featured Value Deals */}
           <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-[#e8e1c8] flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-base sm:text-lg font-extrabold text-[#101f16]">
-                {isUrdu ? 'سپر ڈیلز' : 'SuperDeals'}
+                {isUrdu ? 'رعایتی نسخے' : 'Herbal Saver Deals'}
               </h3>
-              <span className="bg-[#e12729] text-white text-xs font-extrabold px-3.5 py-1 rounded-full whitespace-nowrap shrink-0">
-                {isUrdu ? '50% تک کی رعایت' : 'Up to 50% Off'}
+              <span className="bg-[#054223] text-white text-xs font-extrabold px-3.5 py-1 rounded-full whitespace-nowrap shrink-0">
+                {isUrdu ? '50% تک کی بچت' : 'Up to 50% Off'}
               </span>
             </div>
 
@@ -96,7 +98,7 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
                   key={card.id}
                   type="button"
                   onClick={() => onOpenProduct(card.id)}
-                  className="group bg-[#f8f9f8] hover:bg-[#eff6f0] rounded-xl p-2 border border-[#e6ece7] flex flex-col items-center text-center gap-1.5 transition-all hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b4a26]"
+                  className="group bg-[#f8f9f8] hover:bg-[#eff6f0] rounded-xl p-2 border border-[#e6ece7] flex flex-col items-center text-center gap-1.5 transition-all hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#054223]"
                 >
                   <div className="relative w-full h-24 rounded-lg overflow-hidden bg-white p-1.5 flex items-center justify-center">
                     {card.discountPercent ? (
@@ -111,8 +113,11 @@ export const DealsSection: React.FC<DealsSectionProps> = ({
                       fallbackLabel={card.title}
                     />
                   </div>
-                  <div className="flex flex-wrap items-baseline justify-center gap-1 mt-1 tabular-nums">
-                    <span className="text-xs sm:text-sm font-extrabold text-[#101f16]">
+                  <span className="text-[11px] font-bold text-[#101f16] line-clamp-1">
+                    {card.title}
+                  </span>
+                  <div className="flex flex-wrap items-baseline justify-center gap-1 tabular-nums">
+                    <span className="text-xs sm:text-sm font-extrabold text-[#054223]">
                       Rs. {card.price.toLocaleString()}
                     </span>
                     {card.originalPrice ? (

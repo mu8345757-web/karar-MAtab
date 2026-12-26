@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ChevronRight, Star } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Heart, Star } from 'lucide-react';
 import { ResilientImage } from '../components/ResilientImage';
 import { ALL_PRODUCTS, HEALTH_CATEGORIES } from '../data/catalog';
 import { CategoryFilter, NavSectionId, Product } from '../types';
@@ -11,6 +11,8 @@ interface CategoryCollectionPageProps {
   activeCategory: CategoryFilter;
   navId?: NavSectionId;
   searchQuery: string;
+  wishlistIds?: string[];
+  onToggleWishlist?: (productId: string) => void;
   onSelectCategory: (cat: CategoryFilter) => void;
   onBackHome: () => void;
   onOpenProduct: (productId: string) => void;
@@ -36,6 +38,8 @@ export const CategoryCollectionPage: React.FC<CategoryCollectionPageProps> = ({
   activeCategory,
   navId,
   searchQuery,
+  wishlistIds = [],
+  onToggleWishlist,
   onSelectCategory,
   onBackHome,
   onOpenProduct,
@@ -96,7 +100,7 @@ export const CategoryCollectionPage: React.FC<CategoryCollectionPageProps> = ({
   return (
     <div className="w-full bg-white">
       {/* Category Page Banner */}
-      <div className="bg-[#0b4a26] text-white py-8">
+      <div className="bg-[#054223] text-white py-8">
         <div className="max-w-6xl mx-auto px-4 sm:px-8 flex flex-col gap-2">
           <nav
             aria-label="Breadcrumb"
@@ -146,7 +150,7 @@ export const CategoryCollectionPage: React.FC<CategoryCollectionPageProps> = ({
                   onClick={() => onSelectCategory(cat)}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
                     active
-                      ? 'bg-[#0b4a26] text-white'
+                      ? 'bg-[#054223] text-white'
                       : 'bg-[#f3f8f4] text-[#101f16] hover:bg-[#e3f1e6]'
                   }`}
                 >
@@ -185,38 +189,63 @@ export const CategoryCollectionPage: React.FC<CategoryCollectionPageProps> = ({
             <button
               type="button"
               onClick={() => onSelectCategory('All')}
-              className="px-4 py-2 rounded-md bg-[#0b4a26] text-white text-xs font-bold"
+              className="px-4 py-2 rounded-md bg-[#054223] text-white text-xs font-bold"
             >
               View All Remedies
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {products.map((product) => (
-              <article
-                key={product.id}
-                className="bg-white rounded-xl p-3 border border-[#dce6de] shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-2.5"
-              >
-                <div className="flex flex-col gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onOpenProduct(product.id)}
-                    className="relative w-full aspect-square rounded-lg overflow-hidden bg-white border border-[#edf2ee] p-2 flex items-center justify-center"
-                  >
-                    {product.discountPercent ? (
-                      <span className="absolute top-2 left-2 z-10 bg-[#e12729] text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded tabular-nums">
-                        {product.discountPercent}% OFF
-                      </span>
-                    ) : null}
-                    <ResilientImage
-                      src={product.image}
-                      alt={product.imageAlt}
-                      className="w-full h-full object-contain hover:scale-105 transition-transform duration-200"
-                      fallbackLabel={product.title}
-                    />
-                  </button>
+            {products.map((product) => {
+              const isFav = wishlistIds.includes(product.id);
+              return (
+                <article
+                  key={product.id}
+                  className="bg-white rounded-xl p-3 border border-[#dce6de] shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-2.5"
+                >
+                  <div className="flex flex-col gap-1.5">
+                    <div className="relative w-full aspect-square rounded-lg overflow-hidden bg-white border border-[#edf2ee] p-2 flex items-center justify-center">
+                      {product.discountPercent ? (
+                        <span className="absolute top-2 left-2 z-10 bg-[#e12729] text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded tabular-nums">
+                          {product.discountPercent}% OFF
+                        </span>
+                      ) : null}
+                      {onToggleWishlist ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            onToggleWishlist(product.id);
+                          }}
+                          aria-label={isFav ? 'Remove from favorites' : 'Add to favorites'}
+                          className="absolute top-2 right-2 z-20 w-8 h-8 rounded-full bg-white/95 hover:bg-white shadow-sm border border-gray-200 flex items-center justify-center hover:scale-110 active:scale-95 transition-all"
+                          title={isFav ? 'Remove from favorites' : 'Add to favorites'}
+                        >
+                          <Heart
+                            className={`w-4 h-4 transition-colors ${
+                              isFav
+                                ? 'fill-red-500 text-red-500'
+                                : 'text-gray-400 hover:text-red-500'
+                            }`}
+                          />
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => onOpenProduct(product.id)}
+                        className="w-full h-full flex items-center justify-center focus-visible:outline-none"
+                      >
+                        <ResilientImage
+                          src={product.image}
+                          alt={product.imageAlt}
+                          className="w-full h-full object-contain hover:scale-105 transition-transform duration-200"
+                          fallbackLabel={product.title}
+                        />
+                      </button>
+                    </div>
 
-                  <span className="text-[11px] font-bold text-[#0b4a26] mt-1">
+                  <span className="text-[11px] font-bold text-[#054223] mt-1">
                     {product.categoryLabel}
                   </span>
 
@@ -225,7 +254,7 @@ export const CategoryCollectionPage: React.FC<CategoryCollectionPageProps> = ({
                     onClick={() => onOpenProduct(product.id)}
                     className="text-left"
                   >
-                    <h3 className="text-sm font-bold text-[#101f16] hover:text-[#0b4a26] line-clamp-2">
+                    <h3 className="text-sm font-bold text-[#101f16] hover:text-[#054223] line-clamp-2">
                       {product.title} {product.subtitle}
                     </h3>
                   </button>
@@ -254,14 +283,15 @@ export const CategoryCollectionPage: React.FC<CategoryCollectionPageProps> = ({
                   <button
                     type="button"
                     onClick={() => onAddToCart(product)}
-                    className="w-full py-2 rounded-md bg-[#0b4a26] hover:bg-[#08381c] text-white text-xs font-bold transition-colors"
+                    className="w-full py-2 rounded-md bg-[#054223] hover:bg-[#032e18] text-white text-xs font-bold transition-colors"
                   >
                     Add to Cart
                   </button>
                 </div>
               </article>
-            ))}
-          </div>
+            );
+          })}
+        </div>
         )}
       </div>
     </div>

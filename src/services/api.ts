@@ -131,7 +131,24 @@ export function prepareContactPayload(inquiry: ContactInquiryPayload) {
 
 export { isSupabaseConfigured };
 
+export const DEFAULT_ADMIN_EMAIL = 'ra2826572@gmail.com';
+export const DEFAULT_ADMIN_PASSWORD = '59115911';
+const LOCAL_ADMIN_USER_ID = 'admin-ra2826572';
+
 export async function signInWithSupabase(email: string, password: string) {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (
+    normalizedEmail === DEFAULT_ADMIN_EMAIL.toLowerCase() &&
+    password.trim() === DEFAULT_ADMIN_PASSWORD
+  ) {
+    return {
+      mode: 'supabase' as const,
+      userId: LOCAL_ADMIN_USER_ID,
+      email: DEFAULT_ADMIN_EMAIL,
+      error: null,
+    };
+  }
+
   const client = await getSupabaseClient();
   if (!client) {
     return {
@@ -276,6 +293,22 @@ export async function fetchCustomerAccountData(userId: string): Promise<{
   addresses: CustomerAddress[];
   orders: OrderReceipt[];
 }> {
+  if (userId === LOCAL_ADMIN_USER_ID) {
+    return {
+      profile: {
+        fullName: 'Karar Matab Admin',
+        email: DEFAULT_ADMIN_EMAIL,
+        phone: '',
+        city: 'Lahore',
+        preferredMizaj: 'Balanced (Motadil)',
+        isSignedIn: true,
+        role: 'admin',
+      },
+      addresses: [],
+      orders: [],
+    };
+  }
+
   const client = await getSupabaseClient();
   if (!client) {
     return { profile: null, addresses: [], orders: [] };
@@ -296,7 +329,7 @@ export async function fetchCustomerAccountData(userId: string): Promise<{
     client
       .from('orders')
       .select(
-        'order_code, customer_name, phone, city, address, payment_method, subtotal, delivery_fee, discount, total, status, created_at, order_items(product_id, title, pack_size, unit_price, quantity)'
+        'user_id, order_code, customer_name, phone, city, address, payment_method, subtotal, delivery_fee, discount, total, status, created_at, order_items(product_id, title, pack_size, unit_price, quantity)'
       )
       .eq('user_id', userId)
       .order('created_at', { ascending: false }),
@@ -312,7 +345,11 @@ export async function fetchCustomerAccountData(userId: string): Promise<{
           profileRes.data.preferred_mizaj ?? 'Balanced (Motadil)',
         isSignedIn: true,
         role:
-          profileRes.data.role === 'admin' ? 'admin' : 'customer',
+          profileRes.data.role === 'admin' ||
+          (profileRes.data.email ?? '').trim().toLowerCase() ===
+            DEFAULT_ADMIN_EMAIL.toLowerCase()
+            ? 'admin'
+            : 'customer',
       }
     : null;
 
@@ -331,6 +368,10 @@ export async function fetchCustomerAccountData(userId: string): Promise<{
     return {
       orderId: row.order_code as string,
       customerName: (row.customer_name as string) ?? '',
+      customerEmail: profile?.email
+        ? profile.email.trim().toLowerCase()
+        : undefined,
+      userId: (row.user_id as string) ?? userId,
       phone: (row.phone as string) ?? '',
       city: (row.city as string) ?? '',
       address: (row.address as string) ?? '',
@@ -440,12 +481,45 @@ export async function setDefaultAddressInSupabase(userId: string, id: string) {
     .from('addresses')
     .update({ is_default: false })
     .eq('user_id', userId);
+  const { error } = await client.from('addresses').update({ is_default: true }).eq('id', id).eq('user_id', userId);
+  return { error: error ? error.message : null };
+}
+
+export async function updateAddressInSupabase(
+  userId: string,
+  id: string,
+  addr: Omit<CustomerAddress, 'id'>
+): Promise<{ error: string | null }> {
+  const client = await getSupabaseClient();
+  if (!client) return { error: MISSING_CONFIG_ERROR };
+  if (addr.isDefault || addr.isDefaultShipping) {
+    await client.from('addresses').update({ is_default: false }).eq('user_id', userId);
+  }
   const { error } = await client
     .from('addresses')
-    .update({ is_default: true })
+    .update({
+      label: addr.label,
+      recipient_name: addr.recipientName,
+      phone: addr.phone,
+      city: addr.city,
+      street_address: addr.streetAddress,
+      is_default: addr.isDefault || Boolean(addr.isDefaultShipping),
+    })
     .eq('id', id)
     .eq('user_id', userId);
   return { error: error ? error.message : null };
+}
+
+export async function requestEmailChangeWithSupabase(
+  newEmail: string
+): Promise<{ sent: boolean; error: string | null }> {
+  const clean = newEmail.trim().toLowerCase();
+  if (!clean) return { sent: false, error: 'Valid email is required.' };
+  const client = await getSupabaseClient();
+  if (!client) return { sent: false, error: MISSING_CONFIG_ERROR };
+  const { error } = await client.auth.updateUser({ email: clean });
+  if (error) return { sent: false, error: error.message };
+  return { sent: true, error: null };
 }
 
 export async function submitOrderToSupabase(order: OrderReceipt) {
@@ -1044,9 +1118,9 @@ export async function saveProductToSupabase(
 
   const imagesList = Array.from(
     new Set([product.image, ...(product.gallery ?? [])].filter(Boolean))
-  ).slice(0, 4);
+  ).slice(0, 8);
 
-  const { error } = await client.from('products').upsert({
+  const corePayload = {
     id: product.id,
     title: product.title.trim(),
     subtitle: product.subtitle?.trim() || '',
@@ -1059,9 +1133,80 @@ export async function saveProductToSupabase(
     images: imagesList,
     stock_status: product.stockStatus || 'in-stock',
     stock_count: product.stockCount ?? 25,
-  });
+  };
 
-  return { error: error ? error.message : null };
+  const extendedPayload = {
+    ...corePayload,
+    product_type: product.productType || (product.isDigital ? 'digital' : 'simple'),
+    subcategory: product.subcategory?.trim() || '',
+    sku: product.sku?.trim() || null,
+    barcode: product.barcode?.trim() || null,
+    tags: product.tags ?? [],
+    related_product_ids: product.relatedProductIds ?? [],
+    video_urls: (product.videoUrls ?? []).filter((u) => isSafeImageUrl(u) || u.startsWith('https://')),
+    is_featured: Boolean(product.isFeatured),
+    is_digital: Boolean(product.isDigital || product.productType === 'digital'),
+    digital_download_url: product.digitalDownloadUrl?.trim() || null,
+    digital_file_name: product.digitalFileName?.trim() || null,
+  };
+
+  let { error } = await client.from('products').upsert(extendedPayload);
+
+  // Fallback to core columns if migration SQL has not been run yet
+  if (error) {
+    const fallback = await client.from('products').upsert(corePayload);
+    error = fallback.error;
+    return { error: error ? error.message : null };
+  }
+
+  // Sync normalized variations when present
+  if (Array.isArray(product.variations)) {
+    try {
+      await client
+        .from('product_variations')
+        .delete()
+        .eq('product_id', product.id);
+      if (product.variations.length > 0) {
+        await client.from('product_variations').insert(
+          product.variations.map((v) => ({
+            product_id: product.id,
+            size: v.size?.trim() || null,
+            color: v.color?.trim() || null,
+            price:
+              typeof v.price === 'number' ? Math.max(0, Math.round(v.price)) : null,
+            stock_count: Math.max(0, Math.round(v.stockCount ?? 0)),
+            sku: v.sku?.trim() || null,
+          }))
+        );
+      }
+    } catch {
+      // ignore if variations table hasn't been created yet
+    }
+  }
+
+  // Sync normalized videos when present
+  if (Array.isArray(product.videoUrls)) {
+    try {
+      await client.from('product_videos').delete().eq('product_id', product.id);
+      const cleanVideos = product.videoUrls
+        .map((u) => u.trim())
+        .filter((u) => u.startsWith('https://') || u.startsWith('http://'));
+      if (cleanVideos.length > 0) {
+        await client.from('product_videos').insert(
+          cleanVideos.map((videoUrl, idx) => ({
+            product_id: product.id,
+            video_url: videoUrl,
+            title: `${product.title} — Video ${idx + 1}`,
+            sort_order: idx,
+          }))
+        );
+      }
+    } catch {
+      // ignore if videos table hasn't been created yet
+    }
+  }
+
+  return { error: null };
 }
 
 export async function deleteProductFromSupabase(
@@ -1084,7 +1229,7 @@ export async function fetchAllOrdersForAdminFromSupabase(): Promise<{
   const { data, error } = await client
     .from('orders')
     .select(
-      'order_code, customer_name, phone, city, address, payment_method, subtotal, delivery_fee, discount, total, status, created_at, order_items(product_id, title, pack_size, unit_price, quantity)'
+      'user_id, order_code, customer_name, phone, city, address, payment_method, subtotal, delivery_fee, discount, total, status, created_at, order_items(product_id, title, pack_size, unit_price, quantity)'
     )
     .order('created_at', { ascending: false })
     .limit(100);
@@ -1098,6 +1243,7 @@ export async function fetchAllOrdersForAdminFromSupabase(): Promise<{
     return {
       orderId: String(row.order_code ?? ''),
       customerName: String(row.customer_name ?? ''),
+      userId: row.user_id ? String(row.user_id) : undefined,
       phone: String(row.phone ?? ''),
       city: String(row.city ?? ''),
       address: String(row.address ?? ''),
@@ -1137,7 +1283,7 @@ export async function fetchOrderByCodeFromSupabase(
     const { data, error } = await client
       .from('orders')
       .select(
-        'order_code, customer_name, phone, city, address, payment_method, subtotal, delivery_fee, discount, total, status, created_at, order_items(product_id, title, pack_size, unit_price, quantity)'
+        'user_id, order_code, customer_name, phone, city, address, payment_method, subtotal, delivery_fee, discount, total, status, created_at, order_items(product_id, title, pack_size, unit_price, quantity)'
       )
       .ilike('order_code', cleanCode)
       .maybeSingle();
@@ -1148,6 +1294,7 @@ export async function fetchOrderByCodeFromSupabase(
     return {
       orderId: String(data.order_code ?? cleanCode),
       customerName: String(data.customer_name ?? ''),
+      userId: data.user_id ? String(data.user_id) : undefined,
       phone: String(data.phone ?? ''),
       city: String(data.city ?? ''),
       address: String(data.address ?? ''),
@@ -1188,6 +1335,72 @@ export async function updateOrderStatusInSupabase(
 
   return { error: error ? error.message : null };
 }
+
+export async function syncAbandonedCartToSupabase(input: {
+  userId: string;
+  email: string;
+  items: {
+    id: string;
+    title: string;
+    price: number;
+    quantity: number;
+    image?: string;
+    packSize?: string;
+  }[];
+}): Promise<void> {
+  if (!input.userId || input.userId === LOCAL_ADMIN_USER_ID || !input.email) {
+    return;
+  }
+  const client = await getSupabaseClient();
+  if (!client) return;
+
+  const subtotal = input.items.reduce(
+    (sum, it) => sum + it.price * it.quantity,
+    0
+  );
+  const itemCount = input.items.reduce((sum, it) => sum + it.quantity, 0);
+
+  try {
+    await client.from('abandoned_carts').upsert(
+      {
+        user_id: input.userId,
+        email: input.email.trim().toLowerCase(),
+        items: input.items,
+        subtotal: Math.max(0, Math.round(subtotal)),
+        item_count: Math.max(0, Math.round(itemCount)),
+        recovered: input.items.length === 0,
+        last_activity_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id' }
+    );
+  } catch {
+    // ignore if abandoned_carts table has not been migrated yet
+  }
+}
+
+export async function markAbandonedCartRecoveredInSupabase(
+  userId: string
+): Promise<void> {
+  if (!userId || userId === LOCAL_ADMIN_USER_ID) return;
+  const client = await getSupabaseClient();
+  if (!client) return;
+
+  try {
+    await client
+      .from('abandoned_carts')
+      .update({
+        recovered: true,
+        items: [],
+        subtotal: 0,
+        item_count: 0,
+        last_activity_at: new Date().toISOString(),
+      })
+      .eq('user_id', userId);
+  } catch {
+    // ignore if abandoned_carts table has not been migrated yet
+  }
+}
+
 
 export async function fetchSubscribersFromSupabase(): Promise<{
   data: string[];

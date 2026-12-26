@@ -4,8 +4,8 @@
   --font-display: "Fraunces", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
 
-  --color-primary: #00341b;
-  --color-primary-container: #0b4d2c;
+  --color-primary: #054223;
+  --color-primary-container: #0a5830;
   --color-on-primary: #ffffff;
   --color-on-primary-container: #80bd93;
   --color-primary-fixed: #b1f1c3;
@@ -73,6 +73,83 @@
   scrollbar-width: none;
 }
 
+/* Smooth UI Keyframes & Animations (200-500ms range) */
+@keyframes kmFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kmHeroEntrance {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kmCounterBounce {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.25);
+  }
+}
+
+@keyframes kmSkeletonPulse {
+  0% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.6;
+  }
+}
+
+.animate-km-fade {
+  animation: kmFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-km-hero {
+  animation: kmHeroEntrance 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-counter-bounce {
+  animation: kmCounterBounce 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #e1f2e5 25%, #f3f8f4 50%, #e1f2e5 75%);
+  background-size: 200% 100%;
+  animation: kmSkeletonPulse 1.4s ease-in-out infinite;
+}
+
+/* Product Card Interactive Lift & Zoom */
+.km-product-card {
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.km-product-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px -6px rgba(5, 66, 35, 0.12);
+}
+.km-product-card img {
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.km-product-card:hover img {
+  transform: scale(1.06);
+}
+
 /* Deep Herbal Dark Mode when toggled via Header Moon button */
 html.km-dark body {
   background-color: #06180e;
@@ -97,7 +174,6 @@ html.km-dark .bg-\[\#ecfef0\] {
   background-color: #123120 !important;
 }
 
-/* Keep product cutout thumbnail boxes clean white inside cards for clear herbal packaging visibility */
 html.km-dark main button img {
   background-color: #ffffff;
   border-radius: 0.5rem;
@@ -112,7 +188,6 @@ html.km-dark .text-\[\#1d2b22\] {
   color: #ecf5ee !important;
 }
 
-/* Preserve dark text on golden yellow accent badges and buttons */
 html.km-dark .bg-\[\#f6c431\],
 html.km-dark .bg-\[\#f6c431\] *,
 html.km-dark .bg-\[\#ffdb66\],

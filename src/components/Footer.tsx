@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, Check, MessageCircle } from 'lucide-react';
 import { LOGO_URL } from '../data/catalog';
 import { CategoryFilter, InfoTopic, NavSectionId } from '../types';
 import { subscribeNewsletterInSupabase } from '../services/api';
 import { ResilientImage } from './ResilientImage';
 
 interface FooterProps {
+  language?: 'en' | 'ur';
+  isSignedIn?: boolean;
   onSelectNav: (nav: NavSectionId) => void;
   onSelectCategory: (cat: CategoryFilter) => void;
   onOpenInfoPage: (topic: InfoTopic) => void;
@@ -13,21 +15,29 @@ interface FooterProps {
   onOpenContact: () => void;
   onOpenAccount: () => void;
   onOpenLogin?: () => void;
+  onOpenTrackOrder?: () => void;
+  onOpenConsult?: () => void;
   onOpenAdmin: () => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({
+  language = 'en',
+  isSignedIn = false,
   onSelectNav,
   onSelectCategory,
   onOpenInfoPage,
   onOpenAbout,
   onOpenContact,
   onOpenAccount,
+  onOpenLogin,
+  onOpenTrackOrder,
+  onOpenConsult,
   onOpenAdmin,
 }) => {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
   const [subError, setSubError] = useState<string | null>(null);
+  const isUrdu = language === 'ur';
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,37 +53,49 @@ export const Footer: React.FC<FooterProps> = ({
   };
 
   return (
-    <footer className="w-full bg-[#0b4a26] text-white py-8">
+    <footer className="w-full bg-[#054223] text-white py-9">
       <div className="max-w-6xl mx-auto px-4 sm:px-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 items-start">
-          {/* Col 1: Brand Emblem */}
-          <button
-            type="button"
-            onClick={() => onSelectNav('home')}
-            className="flex items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c431] rounded"
-          >
-            <div className="w-11 h-11 rounded-full bg-white km-logo-badge border-2 border-[#d4e1d8] p-1.5 shadow-sm overflow-hidden flex items-center justify-center shrink-0">
-              <ResilientImage
-                src={LOGO_URL}
-                alt="Karar Matab Logo"
-                className="w-full h-full object-contain object-right"
-                fallbackLabel="KM"
-              />
-            </div>
-            <div className="flex flex-col leading-none">
-              <span className="text-lg font-extrabold text-white tracking-tight">
-                Karar
-              </span>
-              <span className="text-lg font-extrabold text-white tracking-tight -mt-0.5">
-                Matab
-              </span>
-            </div>
-          </button>
+          {/* Col 1: Brand Emblem & Tagline */}
+          <div className="flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={() => onSelectNav('home')}
+              className="flex items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c431] rounded"
+            >
+              <div className="w-11 h-11 rounded-full bg-white km-logo-badge border-2 border-[#d4e1d8] p-1.5 shadow-sm overflow-hidden flex items-center justify-center shrink-0">
+                <ResilientImage
+                  src={LOGO_URL}
+                  alt="Karar Matab Logo"
+                  className="w-full h-full object-contain object-right"
+                  fallbackLabel="KM"
+                />
+              </div>
+              <div className="flex flex-col leading-none">
+                <span className="text-lg font-extrabold text-white tracking-tight">
+                  {isUrdu ? 'قرار مطب' : 'Karar Matab'}
+                </span>
+                <span className="text-[11px] font-semibold text-[#f6c431] mt-1">
+                  {isUrdu ? 'خالص حکمت، مستند شفا' : 'Pure Hikmat, Proven Relief'}
+                </span>
+              </div>
+            </button>
 
-          {/* Col 2: Quick Links */}
+            <a
+              href="https://wa.me/9230011162822"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#f6c431] hover:underline w-fit"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>WhatsApp: +92 300 111-62822</span>
+            </a>
+          </div>
+
+          {/* Col 2: Quick Links & Account */}
           <div className="flex flex-col gap-2">
             <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">
-              Quick Links
+              {isUrdu ? 'اہم لنکس' : 'Quick Links'}
             </h3>
             <ul className="flex flex-col gap-1.5 text-xs text-[#d6ebd9]">
               <li>
@@ -82,7 +104,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={() => onSelectNav('home')}
                   className="hover:text-white transition-colors"
                 >
-                  Home
+                  {isUrdu ? 'ہوم' : 'Home'}
                 </button>
               </li>
               <li>
@@ -91,7 +113,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={onOpenAbout}
                   className="hover:text-white transition-colors"
                 >
-                  About Us
+                  {isUrdu ? 'ہمارے بارے میں' : 'About Us'}
                 </button>
               </li>
               <li>
@@ -100,25 +122,37 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={onOpenContact}
                   className="hover:text-white transition-colors"
                 >
-                  Contact Us
+                  {isUrdu ? 'رابطہ کریں' : 'Contact Us'}
                 </button>
               </li>
               <li>
                 <button
                   type="button"
-                  onClick={onOpenAccount}
+                  onClick={onOpenConsult}
                   className="hover:text-white transition-colors"
                 >
-                  My Account
+                  {isUrdu ? 'حکیم سے مشورہ' : 'Hakeem Consultation'}
                 </button>
               </li>
               <li>
                 <button
                   type="button"
-                  onClick={() => onOpenInfoPage('policies')}
+                  onClick={() =>
+                    isSignedIn
+                      ? onOpenAccount()
+                      : onOpenLogin
+                        ? onOpenLogin()
+                        : onOpenAccount()
+                  }
                   className="hover:text-white transition-colors"
                 >
-                  Our Policies
+                  {isSignedIn
+                    ? isUrdu
+                      ? 'میرا اکاؤنٹ اور آرڈرز'
+                      : 'My Account & Orders'
+                    : isUrdu
+                      ? 'کسٹمر لاگ ان / سائن اپ'
+                      : 'Customer Login / Sign Up'}
                 </button>
               </li>
             </ul>
@@ -127,7 +161,7 @@ export const Footer: React.FC<FooterProps> = ({
           {/* Col 3: Health Categories */}
           <div className="flex flex-col gap-2">
             <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">
-              Health Categories
+              {isUrdu ? 'صحت کی اقسام' : 'Health Categories'}
             </h3>
             <ul className="flex flex-col gap-1.5 text-xs text-[#d6ebd9]">
               <li>
@@ -136,7 +170,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={() => onSelectCategory('Digestion')}
                   className="hover:text-white transition-colors"
                 >
-                  Pain &amp; Gut Care
+                  {isUrdu ? 'معدہ اور جگر' : 'Pain & Gut Care'}
                 </button>
               </li>
               <li>
@@ -145,7 +179,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={() => onSelectCategory('Joint Care')}
                   className="hover:text-white transition-colors"
                 >
-                  Joint &amp; Pain Relief
+                  {isUrdu ? 'جوڑوں کا درد' : 'Joint & Pain Relief'}
                 </button>
               </li>
               <li>
@@ -154,7 +188,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={() => onSelectCategory('Vitality')}
                   className="hover:text-white transition-colors"
                 >
-                  Men&apos;s Vitality
+                  {isUrdu ? 'طاقت اور معجون' : "Men's Vitality"}
                 </button>
               </li>
               <li>
@@ -163,7 +197,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={() => onSelectCategory('Immunity')}
                   className="hover:text-white transition-colors"
                 >
-                  Immunity &amp; Defense
+                  {isUrdu ? 'قوتِ مدافعت' : 'Immunity & Defense'}
                 </button>
               </li>
               <li>
@@ -172,56 +206,84 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={onOpenAdmin}
                   className="hover:text-[#f6c431] font-bold transition-colors inline-flex items-center gap-1"
                 >
-                  <span>Admin Panel</span>
+                  <span>{isUrdu ? 'ایڈمن پینل' : 'Admin Panel'}</span>
                 </button>
               </li>
             </ul>
           </div>
 
-          {/* Col 4: Customer Support & Payment Icons */}
-          <div className="flex flex-col gap-2.5">
+          {/* Col 4: Policies & Real Payment Methods */}
+          <div className="flex flex-col gap-2">
             <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">
-              Customer Support
+              {isUrdu ? 'پالیسیاں اور ادائیگی' : 'Policies & Support'}
             </h3>
-            <div className="flex items-center gap-3 text-xs text-[#d6ebd9]">
-              <button
-                type="button"
-                onClick={() => onOpenInfoPage('faqs')}
-                className="hover:text-white transition-colors"
-              >
-                FAQs
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenInfoPage('shipping')}
-                className="hover:text-white transition-colors"
-              >
-                Shipping &amp; Returns
-              </button>
-            </div>
-            <div className="flex items-center gap-1.5 pt-1">
-              <span className="bg-white text-[#1a1f71] text-[10px] font-extrabold px-2 py-1 rounded">
-                VISA
-              </span>
-              <span className="bg-white px-2 py-1 rounded flex items-center gap-0.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#eb001b] inline-block" />
-                <span className="w-2.5 h-2.5 rounded-full bg-[#f79e1b] -ml-1 inline-block" />
-              </span>
-              <span className="bg-[#e8f4fa] text-[#006fcf] text-[9px] font-extrabold px-1.5 py-1 rounded leading-none">
-                AMEX
-              </span>
+            <ul className="flex flex-col gap-1.5 text-xs text-[#d6ebd9]">
+              {onOpenTrackOrder ? (
+                <li>
+                  <button
+                    type="button"
+                    onClick={onOpenTrackOrder}
+                    className="hover:text-white transition-colors"
+                  >
+                    {isUrdu ? 'آرڈر ٹریک کریں' : 'Track Order'}
+                  </button>
+                </li>
+              ) : null}
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onOpenInfoPage('privacy')}
+                  className="hover:text-white transition-colors"
+                >
+                  {isUrdu ? 'پرائیویسی پالیسی' : 'Privacy Policy'}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onOpenInfoPage('returns')}
+                  className="hover:text-white transition-colors"
+                >
+                  {isUrdu ? 'واپسی کی پالیسی' : 'Return Policy'}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onOpenInfoPage('shipping')}
+                  className="hover:text-white transition-colors"
+                >
+                  {isUrdu ? 'ڈیلیوری تفصیلات' : 'Shipping Policy'}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onOpenInfoPage('faqs')}
+                  className="hover:text-white transition-colors"
+                >
+                  {isUrdu ? 'عمومی سوالات' : 'FAQs'}
+                </button>
+              </li>
+            </ul>
+
+            <div className="flex flex-wrap items-center gap-1 pt-1 text-[10px] font-bold">
+              <span className="bg-white/15 px-1.5 py-0.5 rounded">COD</span>
+              <span className="bg-white/15 px-1.5 py-0.5 rounded">JazzCash</span>
+              <span className="bg-white/15 px-1.5 py-0.5 rounded">Easypaisa</span>
+              <span className="bg-white/15 px-1.5 py-0.5 rounded">Bank</span>
             </div>
           </div>
 
           {/* Col 5: Newsletter */}
           <div className="flex flex-col gap-2">
             <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">
-              Newsletter
+              {isUrdu ? 'نیوز لیٹر' : 'Newsletter'}
             </h3>
             {subscribed ? (
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#f6c431] bg-[#07361b] px-3 py-2 rounded-md">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#f6c431] bg-[#032e18] px-3 py-2 rounded-md">
                 <Check className="w-4 h-4 shrink-0" />
-                <span>Subscribed!</span>
+                <span>{isUrdu ? 'سبسکرائب ہو گیا!' : 'Subscribed!'}</span>
               </div>
             ) : (
               <>
@@ -234,7 +296,7 @@ export const Footer: React.FC<FooterProps> = ({
                       setEmail(e.target.value);
                       if (subError) setSubError(null);
                     }}
-                    placeholder="Sign up newsletter"
+                    placeholder={isUrdu ? 'ای میل درج کریں' : 'Email for hikmat tips'}
                     aria-label="Sign up newsletter"
                     className="px-3 py-2 rounded-l-md bg-white text-[#101f16] placeholder:text-[#707971] text-xs w-full focus:outline-none"
                   />
@@ -254,6 +316,13 @@ export const Footer: React.FC<FooterProps> = ({
               </>
             )}
           </div>
+        </div>
+
+        <div className="mt-7 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#d6ebd9]">
+          <span>
+            &copy; {new Date().getFullYear()} Karar Matab — Pure Unani Herbal Care
+          </span>
+          <span>Pure Hikmat, Proven Relief</span>
         </div>
       </div>
     </footer>
